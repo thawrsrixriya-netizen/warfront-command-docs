@@ -7,9 +7,10 @@ stop; do not work around it. These rules change only when both developers agree,
 ## 1. Who owns what
 
 - **Owner (works with Claude):** UI and HUD, camera, input, damage, skills (SU-34, FPV, AC-130), and the core match
-  systems: match flow, waves, money and points, capture, vision, minimap, equipment shop, lobby systems, saving.
+  systems: match flow, waves, money and points, capture, vision, minimap, equipment shop, lobby systems, saving,
+  and **defenses** (sandbags, HMG, AA — since 2026-11-29).
 - **Friend (works with ChatGPT):** the map, the 3D lobby design, all units and unit systems (tanks, BMP, infantry and
-  new units), bot AI, sounds and visual details.
+  new units), bot AI, sounds and visual details. Defenses are NOT the friend's (the owner builds them).
 - A script not listed below: ask your user who owns it before changing it.
 - You may edit a script your user does not own, but only small, clearly requested changes, and your user must tell
   the other developer (Discord, or a change report Issue) first.
@@ -24,6 +25,7 @@ stop; do not work around it. These rules change only when both developers agree,
 | Vehicles (shared) | TankControls | Friend — do not remove the `[SHARED:UnitSlots]` blocks |
 | Infantry | InfantryCommands, InfantryControls, InfantryRender, InfantryRifleFX, InfantryConfig, InfantryAnimation, InfantryRiflePose, WarServer.Infantry* | Friend (contains owner `[SHARED:...]` blocks) |
 | Unit UI | WarClient.UnitUI | Friend (ends with an owner `[SHARED:UnitPanel]` block) |
+| Defenses | DefenseConfig, DefenseServer, DefenseClient (planned) | Owner |
 | Map + weather | OvercastWeatherServer, OvercastRainClient, scripts inside Workspace | Friend |
 | Shared | WarConfig, WarUtil, FX, CombatFXClient | Agree before changing |
 

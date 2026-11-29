@@ -4,7 +4,7 @@ Warfront Command is a Roblox real-time strategy game made by **two developers**,
 
 | Developer | GitHub | AI assistant | Works on |
 |---|---|---|---|
-| Owner | `thawrsrixriya-netizen` | Claude | UI/HUD, camera, input, damage, skills, and the core match systems (waves, money/points, capture, vision, minimap, shop, lobby systems, saving) |
+| Owner | `thawrsrixriya-netizen` | Claude | UI/HUD, camera, input, damage, skills, and the core match systems (waves, money/points, capture, vision, minimap, shop, lobby systems, saving, defenses) |
 | Friend | `nachatalim5-byte` | ChatGPT | the map, 3D lobby, all units and unit systems (tanks, BMP, infantry, new units), bot AI, sounds, visual details |
 
 This repository is the **single source of truth** both AIs read. Claude updates it every time the owner changes

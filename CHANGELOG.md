@@ -6,6 +6,13 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 — Defenses now belong to the owner
+- The owner (Claude) builds the defense system: sandbags, HMG and AA (the 4 DEFENSE loadout slots in the lobby).
+  Nothing is built yet; planned scripts `DefenseConfig`, `DefenseServer`, `DefenseClient`. RULES.md §1 updated.
+- **Impact (friend):** do not build defenses (sandbags / HMG / AA, placing them, their AI). If you already started
+  any, tell your user so the owner can reuse it. The sandbag props in `Workspace.GroundAndTrenches` stay map props;
+  the owner may copy one as the look of a placeable sandbag. Sounds for defenses can still be yours (ask the owner).
+
 ## 2026-11-28 (v458) — START works (loading screen → match)
 - START on the SQUAD screen (needs at least one unit) shows the friend's loading screen — a copy of
   `ReplicatedFirst.WarfrontLoading.Template`, the friend's `LoadingController` is not changed — closes the lobby

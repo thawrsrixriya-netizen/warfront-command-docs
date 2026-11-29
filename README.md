@@ -43,6 +43,7 @@ systems/           one page per system: files, how to use it, what not to change
   capture.md         centre base capture
   waves.md           enemy waves (placeholder bots)
   lobby.md           2D lobby screen (shown on join)
+  defenses.md        sandbag walls, static enemy rifleman, enemy damage to our units
 scripts/           read-only snapshot of the game's scripts (see scripts/README.md)
 .github/ISSUE_TEMPLATE/change-report.md   how ChatGPT reports big changes
 ```

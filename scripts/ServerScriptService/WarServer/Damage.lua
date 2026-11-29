@@ -62,4 +62,29 @@ function Damage.linearFalloff(maxDamage)
 	end
 end
 
+-- [Enemy -> our units] Enemy weapons hurt the players' infantry (Workspace.CommandInfantry) through here.
+-- Fires UnitHit (model, amount, source). Returns the damage applied.
+local unitHit = Instance.new("BindableEvent")
+Damage.UnitHit = unitHit.Event
+function Damage.applyToUnit(model, amount, source)
+	if type(amount) ~= "number" or amount ~= amount or amount <= 0 then
+		return 0
+	end
+	local folder = workspace:FindFirstChild("CommandInfantry")
+	if not model or not folder or not model:IsDescendantOf(folder) then
+		return 0
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return 0
+	end
+	local before = humanoid.Health
+	humanoid:TakeDamage(amount)
+	local applied = before - humanoid.Health
+	if applied > 0 then
+		unitHit:Fire(model, applied, source)
+	end
+	return applied
+end
+
 return Damage

@@ -6,6 +6,15 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v465) — Sandbags have health; static enemy rifleman
+- The map's sandbags (parts named `Sandbag`) are grouped into 30 walls with health. A wall stops enemy bullets aimed at
+  units standing close behind it (the wall loses health instead) and falls apart at 0.
+- New test bot `Workspace.EnemyRifleman` (behind the map, by the display vehicles): stands still, shoots our infantry
+  with the auto-fire rhythm. New `Damage.applyToUnit` lets enemy weapons hurt our infantry.
+- New: `DefenseConfig`, `WarServer.SandbagService`, `DefenseServer`, `EnemyShooterServer`. See systems/defenses.md.
+- **Impact (friend):** keep the map sandbags named `Sandbag`. Bot AI that shoots our units should use
+  `Damage.applyToUnit` and `SandbagService.coverBetween` (systems/defenses.md).
+
 ## 2026-11-29 — Defenses now belong to the owner
 - The owner (Claude) builds the defense system: sandbags, HMG and AA (the 4 DEFENSE loadout slots in the lobby).
   Nothing is built yet; planned scripts `DefenseConfig`, `DefenseServer`, `DefenseClient`. RULES.md §1 updated.

@@ -16,6 +16,8 @@ local Trees = require(ServerScriptService.WarServer.TankTreeImpact)
 local Damage = require(ServerScriptService.WarServer.Damage)
 local BMPVision = require(ServerScriptService.WarServer.BMPVision)
 local T72 = require(ServerScriptService.WarServer.T72Systems)
+local Vision = require(ServerScriptService.WarServer.VisionService)
+local BM21Vision = require(ReplicatedStorage.VisionConfig).Profiles.BM21
 local T72Config = require(ReplicatedStorage.T72Config)
 local TrenchSupport = require(ServerScriptService.WarServer.TankTrenchSupport)
 
@@ -153,6 +155,7 @@ local function render(st, force)
 	-- suspension pitch about the ground point under the hull centre
 	local pc = Vector3.new(geo.HullCenterRel.X, -geo.GroundOffset, geo.HullCenterRel.Z)
 	local visual = base * CFrame.new(pc) * CFrame.Angles(math.rad(st.Pitch), 0, 0) * CFrame.new(-pc)
+	if not st.MovementOnly then
 	local turretCF = visual * CFrame.new(geo.Axis) * CFrame.Angles(0, st.TurretYaw, 0) * CFrame.new(-geo.Axis) * geo.TurretRel
 	st.TurretCF = turretCF
 	local gunFrame = turretCF * geo.GunMountRel * CFrame.Angles(st.GunPitch or 0, 0, 0)
@@ -162,6 +165,8 @@ local function render(st, force)
 		st.Turret:PivotTo(turretCF)
 		st.Turret.Gun:PivotTo(gunFrame * geo.GunPivotRel)
 	end
+	end
+	if force and st.MovementOnly then st.Hull:PivotTo(visual * geo.HullRel) end
 	local now = os.clock()
 	local key = string.format("%.3f,%.3f,%.3f,%.4f,%.3f,%.4f,%.4f", st.Pos.X, st.Pos.Y, st.Pos.Z, st.Yaw, st.Pitch, st.TurretYaw, st.GunPitch or 0)
 	if force or (now - (st.LastPublish or 0) >= PUBLISH_INTERVAL and key ~= st.LastKey) then
@@ -458,6 +463,7 @@ local function recover(st, obstacle, isTree, travelSign)
 end
 
 local function stepTank(st, dt)
+	local C = st.Cfg or C -- T-72: own speeds (T72Config.tankConfig), everything else = WarConfig.Tank
 	local geo = st.Geometry
 	local turnRate = math.rad(C.MaxTurnSpeed)
 	local vBefore = st.V
@@ -691,13 +697,19 @@ local function stepTank(st, dt)
   st.GunPitch = pitch + math.clamp(desired-pitch,-step,step)
   st.Aligned = st.Aligned and math.abs(elevation-st.GunPitch)<=math.rad(C.GunElevationTolerance)
  end
+ if st.MovementOnly then
+  local desired = st.WatchYaw and U.wrapAngle(st.WatchYaw - st.Yaw) or st.TurretYaw
+  local step = math.rad(BM21Vision.Launcher.TurnSpeed) * dt
+  local delta = U.wrapAngle(desired - st.TurretYaw)
+  st.TurretYaw = U.wrapAngle(st.TurretYaw + math.clamp(delta, -step, step))
+ end
  render(st)
 end
 
 RunService.Heartbeat:Connect(function(dt)
 	for model, st in pairs(tanks) do
 		if model.Parent then
-			if not st.IsT72 then BMPVision.update(st, fireSequence, stopFire, hullCentre) end
+			if not st.IsT72 and not st.MovementOnly then BMPVision.update(st, fireSequence, stopFire, hullCentre) end
 			stepTank(st, math.min(dt, 0.1))
 			if st.IsT72 then T72.update(st, hullCentre(st), os.clock()) end
 		else
@@ -716,8 +728,31 @@ do -- T-72 is a normal unit now (hotbar slot 3), not Studio-only
 	local template = ServerStorage:FindFirstChild("CommandT72Template")
 	if template then t72Geometry = prepareTemplate(template, "T72PlacementVisual") end
 end
-local function spawnTank(player, point, yaw, isT72)
-	local geometry = geo
+local bm21Geometry
+do
+    local template = ServerStorage:FindFirstChild("CommandBM21Template")
+    if template then
+        local hull = template.Hull
+        local box, size = hull:GetBoundingBox()
+        local pivot = template:GetPivot()
+        bm21Geometry = {
+            Template = template,
+            HullRel = pivot:ToObjectSpace(hull:GetPivot()),
+            HullCenterRel = pivot:PointToObjectSpace(box.Position),
+            GroundOffset = pivot.Position.Y - (box.Position.Y - size.Y / 2),
+            Width = size.X,
+            Length = size.Z,
+        }
+        local visual = U.makeVisual(template:Clone())
+        visual.Name = "BM21PlacementVisual"
+        visual:SetAttribute("Width", size.X)
+        visual:SetAttribute("Length", size.Z)
+        visual.Parent = ReplicatedStorage
+    end
+end
+local function spawnTank(player, point, yaw, isT72, movementOnly)
+    if movementOnly and not bm21Geometry then return end
+    local geometry = movementOnly and bm21Geometry or geo
 	if isT72 then
 		local template = ServerStorage:FindFirstChild("CommandT72Template")
 		if template and (not t72Geometry or t72Geometry.Template ~= template) then
@@ -731,7 +766,7 @@ local function spawnTank(player, point, yaw, isT72)
 		return
 	end
 	-- [SHARED:Economy] BEGIN  (owner's money system, see doc "To ChatGPT" rule 2.4; do not change or remove)
-	if not Economy.canSummon(player, isT72 and "MBT" or "BMP") then
+	if not movementOnly and not Economy.canSummon(player, isT72 and "MBT" or "BMP") then
 		return
 	end
 	-- [SHARED:Economy] END
@@ -757,7 +792,8 @@ local function spawnTank(player, point, yaw, isT72)
 	model:SetAttribute("OwnerUserId", player.UserId)
 	model:SetAttribute("CommandTank", true)
 	model:SetAttribute("TankSlot", slot)
-	if isT72 then model:SetAttribute("VehicleType", "T72") end
+	if movementOnly then model:SetAttribute("VehicleType", "BM21")
+	elseif isT72 then model:SetAttribute("VehicleType", "T72") end
 	model:SetAttribute("GroundOffset", geo.GroundOffset)
 	model:SetAttribute("TreeCollisionWidth", geo.Width)
 	model:SetAttribute("TreeCollisionLength", geo.Length)
@@ -776,11 +812,13 @@ local function spawnTank(player, point, yaw, isT72)
 		Model = model,
 		Geometry = geo,
 		IsT72 = isT72,
+		Cfg = isT72 and T72Config.tankConfig(C) or nil,
+		MovementOnly = movementOnly,
 		Owner = player,
 		Slot = slot,
 		Hull = model.Hull,
-		Turret = model.Turret,
-		Muzzle = findPart(model.Turret, "CommandMuzzle"),
+		Turret = model:FindFirstChild("Turret"),
+		Muzzle = findPart(model, "CommandMuzzle"),
 		Pos = Vector3.new(point.X, gy + geo.GroundOffset, point.Z),
 		Yaw = U.wrapAngle(yaw),
 		V = 0,
@@ -804,10 +842,25 @@ local function spawnTank(player, point, yaw, isT72)
 	tanks[model] = st
 	render(st, true)
 	model.Parent = tanksFolder
-	if isT72 then T72.register(st, hullCentre) else BMPVision.register(st, hullCentre) end
+	if movementOnly then
+		Vision.register(model, {
+			Team = "Player",
+			Profile = "BM21",
+			GetYaw = function() return st.Yaw end,
+			GetCones = function()
+				local launcher = BM21Vision.Launcher
+				return {{Yaw = st.Yaw + st.TurretYaw, Range = launcher.VisionRange, Angle = launcher.VisionAngle}}
+			end,
+			GetEye = function() return hullCentre(st) + Vector3.new(0, BM21Vision.EyeHeight, 0) end,
+		})
+	elseif isT72 then
+		T72.register(st, hullCentre)
+	else
+		BMPVision.register(st, hullCentre)
+	end
 	TankCommand:FireClient(player, "Spawned", model, slot)
 	-- [SHARED:Economy] BEGIN  (owner's money system, see doc "To ChatGPT" rule 2.4; do not change or remove)
-	Economy.chargeSummon(player, isT72 and "MBT" or "BMP")
+	if not movementOnly then Economy.chargeSummon(player, isT72 and "MBT" or "BMP") end
 	-- [SHARED:Economy] END
 end
 
@@ -883,6 +936,10 @@ TankCommand.OnServerEvent:Connect(function(player, action, point, yaw, tank)
 	if not U.isFiniteVector(point) then
 		return
 	end
+	if action == "SpawnBM21" then
+		if U.isFiniteNumber(yaw) then spawnTank(player, point, yaw, false, true) end
+		return
+	end
 	if action == "SpawnT72" then
 		if U.isFiniteNumber(yaw) then spawnTank(player, point, yaw, true) end
 		return
@@ -896,6 +953,22 @@ TankCommand.OnServerEvent:Connect(function(player, action, point, yaw, tank)
 	local st = typeof(tank) == "Instance" and tanks[tank]
 	if not st or st.Owner ~= player then
 		return -- ownership enforced on the server
+	end
+	if st.MovementOnly then
+		if action == "Watch" then
+			local direction = U.flat(point)
+			if direction then
+				st.WatchYaw = U.yawOf(direction)
+				st.Model:SetAttribute("WatchYaw", st.WatchYaw)
+			end
+		elseif action == "CancelWatch" then
+			st.WatchYaw = nil
+			st.Model:SetAttribute("WatchYaw", nil)
+		elseif action == "Move" then
+			moveTank(player, st, point)
+		end
+		if action == "Stop" then st.Path = nil; st.PendingPath = nil; st.Recovery = nil; st.PlanVersion = (st.PlanVersion or 0) + 1 end
+		return
 	end
 	if st.IsT72 and action == "Fire" then
 		local centre = hullCentre(st)

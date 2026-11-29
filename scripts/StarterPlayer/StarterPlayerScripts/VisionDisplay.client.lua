@@ -1,4 +1,3 @@
--- StarterPlayer.StarterPlayerScripts.VisionDisplay  (LocalScript)
 -- VisionDisplay (client, OWNER system): draws ONE sight triangle per selected squad (at the squad centre)
 -- and the weapon circle around each squad; marks enemies the team can currently see (attribute "Spotted").
 -- Works for any unit with attributes VisionProfile + OwnerUserId (+ InfantrySlot for squads).
@@ -64,6 +63,12 @@ end
 local projection=Projection.new(castGround,.2)
 local function onGround(p) return projection:Project(p) end
 
+-- sight lines are dashed, weapon circles solid (WarClient.DashPattern)
+local Dash = require(RS.WarClient.DashPattern)
+local function dashed(a, b, color, phase)
+	return Dash.each(a, b, phase or 0, function(p, q) seg(p, q, color) end)
+end
+
 local function dirOf(yaw) return Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) end
 
 -- spotted markers
@@ -116,12 +121,13 @@ RunService.RenderStepped:Connect(function(dt)
 		local left = onGround(c + dirOf(yaw + half) * r)
 		local right = onGround(c + dirOf(yaw - half) * r)
 		local base = onGround(c)
-		seg(base, left, D.ConeColor)
-		seg(base, right, D.ConeColor)
+		dashed(base, left, D.ConeColor)
+		dashed(base, right, D.ConeColor)
 		local prev = left
+		local phase = 0
 		for i = 1, D.ArcSegments do
 			local p = onGround(c + dirOf(yaw + half - (2 * half) * i / D.ArcSegments) * r)
-			seg(prev, p, D.ConeColor)
+			phase = dashed(prev, p, D.ConeColor, phase)
 			prev = p
 		end
 		-- weapon circle

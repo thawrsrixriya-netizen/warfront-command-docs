@@ -1,11 +1,10 @@
--- ReplicatedStorage.LobbyItemsConfig  (ModuleScript)
 -- LobbyItemsConfig (shared, owner): what the lobby SQUAD screen shows. PLACEHOLDER data — nothing is saved yet
 -- and the shop does not exist yet ("Owned" is fixed here until the lobby shop + saving are built).
 return {
 	UnitSlots = 6,
 	SkillSlots = 3,
 	DefenseSlots = 4,
-	LoadoutPoints = 10, -- units cost loadout points (draft: soldier 2, tank 3, special forces 3, MBT 5)
+	LoadoutPoints = 10, -- units cost loadout points (draft: soldier 2, tank 3, special forces 3, T-72 5)
 
 	Difficulties = {
 		{ Id = "Easy", Label = "EASY", Waves = 20 },
@@ -23,8 +22,8 @@ return {
 			Desc = "Infantry fighting vehicle. Auto-cannon, carries one squad." },
 		{ Id = "SpecialForces", Kind = "Unit", Name = "Special Forces", Short = "SF", Points = 3, Owned = false,
 			Desc = "Elite squad. Not in the game yet." },
-		{ Id = "MBT", Kind = "Unit", Name = "Main Battle Tank", Short = "MBT", Points = 5, Owned = false,
-			Desc = "Heavy tank. Not in the game yet." },
+		{ Id = "T72", Kind = "Unit", Name = "T-72 Tank", Short = "T-72", Points = 5, Owned = true,
+			Desc = "Main battle tank. Cannon 450 studs (200 vs tanks), two machine guns, 3 crew sight cones. Hotbar slot 3." },
 
 		{ Id = "Bomber", Kind = "Skill", Name = "SU-34 Bomber", Short = "SU-34", Owned = true,
 			Desc = "5 bombs on a 40 x 80 area. 2 points, 60 s cooldown." },

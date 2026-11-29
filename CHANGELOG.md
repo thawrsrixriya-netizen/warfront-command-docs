@@ -6,6 +6,19 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v507) — T-72 own speeds, scanning, MG tracers; dashed vision cones; T-72 in the lobby
+- T-72 has its own speeds (driving −35%, turret −25%; BMP unchanged). Watch turns the turret smoothly. Idle: the
+  turret scans like the BMP and the commander's cone swings left / right by itself (attribute `CommanderYaw`).
+  Both machine guns now show tracers (`CombatFX` "Shell", style "MG").
+- **All units:** vision cones are drawn **dashed**, weapon ranges stay **solid** (new `WarClient.DashPattern`;
+  `VisionDisplay` for infantry, `BMPVisionDisplay` for BMP / T-72 / BM-21).
+- Lobby SQUAD screen: the MBT card is now T-72 (Id `T72`, owned, 5 points).
+- Changed: `T72Config`, `T72Systems`, `TankCommands` (`local C = st.Cfg or C` in `stepTank`, `Cfg` for the T-72),
+  `BMPVisionDisplay` (`[SHARED:DashedVision]` block, `cone(..., dashed)`), `VisionDisplay`, `LobbyItemsConfig`.
+  See systems/t72.md.
+- **Impact (friend):** when you draw a new vision cone in `BMPVisionDisplay`, pass `true` as the 4th argument of
+  `cone` (dashed); weapon ranges without it. The BM-21 cone is drawn dashed — tell the owner if it is a weapon range.
+
 ## 2026-11-29 (v503) — Map falling apart: stray A-Chassis scripts removed from Workspace
 - Two `A-Chassis Tune` folders (from the BM-21 GRAD free model) were sitting **directly in Workspace**. Their
   `Initialize` script treats its parent's parent as "the car" — that was Workspace itself — so on game start it

@@ -1,3 +1,5 @@
+-- WarServer.T72Systems: T-72 vision, idle behaviour and weapons (numbers in ReplicatedStorage.T72Config).
+-- Called by TankCommands every Heartbeat after the hull / turret step.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.T72Config)
 local Vision = require(script.Parent.VisionService)
@@ -12,11 +14,13 @@ function M.register(st, centre)
         Team = "Player",
         Profile = "BMP", -- zero awareness radius; all sight comes from GetCones
         GetYaws = function() return {} end,
-        GetCones = function() return Config.cones(st.Yaw, st.Yaw + st.TurretYaw) end,
+        GetCones = function() return Config.cones(st.Yaw, st.Yaw + st.TurretYaw, st.T72CmdRel) end,
         GetEye = function() return centre(st) + Vector3.new(0, 2, 0) end,
     })
     st.AutoEnabled = true
     st.T72NextShot = {}
+    st.T72CmdRel = 0
+    st.ScanPauseUntil = os.clock() + 2 + math.random() * 2
 end
 
 local function inArc(origin, point, yaw, spec)
@@ -62,7 +66,81 @@ local function nearest(st, enemies, centre, origin, yaw, spec)
     return best
 end
 
+-- Commander's view swings left / right by itself inside +-swing (never into the rear blind spot).
+local function scanCommander(st, now, dt)
+    local c = Config.Commander
+    local swing = Config.commanderSwing()
+    st.T72CmdRel = st.T72CmdRel or 0
+    if now >= (st.T72CmdPauseUntil or 0) then
+        if not st.T72CmdGoal then
+            local side = st.T72CmdRel > 0 and -1 or 1
+            st.T72CmdGoal = side * swing * (0.5 + math.random() * 0.5)
+        end
+        local err = st.T72CmdGoal - st.T72CmdRel
+        local step = math.rad(c.ScanSpeed) * dt
+        if math.abs(err) <= step then
+            st.T72CmdRel = st.T72CmdGoal
+            st.T72CmdGoal = nil
+            st.T72CmdPauseUntil = now + c.PauseMin + math.random() * (c.PauseMax - c.PauseMin)
+        else
+            st.T72CmdRel += math.sign(err) * step
+        end
+    end
+    if now - (st.T72CmdSent or 0) >= 0.1 then -- clients draw the commander cone from this
+        st.T72CmdSent = now
+        st.Model:SetAttribute("CommanderYaw", math.floor(st.T72CmdRel * 1000 + 0.5) / 1000)
+    end
+end
+
+-- Turn the turret toward a hull-relative angle at the T-72 turret speed (Watch: no instant snap).
+local function turnTurret(st, desiredRel, speed, dt)
+    local e = U.wrapAngle(desiredRel - st.TurretYaw)
+    st.TurretYaw = U.wrapAngle(st.TurretYaw + math.clamp(e, -speed * dt, speed * dt))
+end
+
+-- Idle turret scan, same pattern as the BMP (BMPVision): look at a nearby sector, pause, look again.
+local function scanTurret(st, now, dt, maxSpeed)
+    local S = Config.Scan
+    if now < (st.ScanPauseUntil or 0) then
+        st.ScanVelocity = 0
+        return
+    end
+    if not st.ScanGoal then
+        local limit = math.rad(S.HalfAngle)
+        local current = math.clamp(U.wrapAngle(st.TurretYaw), -limit, limit)
+        local step = math.rad(S.StepMin + math.random() * (S.StepMax - S.StepMin))
+        local sign = math.random() < 0.5 and -1 or 1
+        if math.abs(current) > math.rad(20) and math.random() < 0.8 then sign = current > 0 and -1 or 1 end
+        st.ScanGoal = math.clamp(current + sign * step, -limit, limit)
+    end
+    local err = U.wrapAngle(st.ScanGoal - st.TurretYaw)
+    local speed = math.min(math.rad(S.Speed), maxSpeed)
+    local desired = math.clamp(err * 2, -speed, speed)
+    local velocity = st.ScanVelocity or 0
+    local acceleration = math.rad(S.Acceleration)
+    velocity += math.clamp(desired - velocity, -acceleration * dt, acceleration * dt)
+    local delta = velocity * dt
+    if math.abs(err) < math.rad(0.25) or (delta * err > 0 and math.abs(delta) >= math.abs(err)) then
+        st.TurretYaw = st.ScanGoal
+        st.ScanGoal, st.ScanVelocity = nil, 0
+        st.ScanPauseUntil = now + S.Pause + math.random() * (S.PauseMax - S.Pause)
+    else
+        st.ScanVelocity = velocity
+        st.TurretYaw = U.wrapAngle(st.TurretYaw + delta)
+    end
+end
+
+local function mgOrigin(st, spec)
+    if spec.Mount == "Coax" and st.GunMuzzleCF then
+        return st.GunMuzzleCF.Position + Vector3.new(0, -0.35, 0)
+    end
+    return st.TurretCF.Position + Vector3.new(0, 1.8, 0)
+end
+
 function M.update(st, centre, now)
+    local dt = math.clamp(now - (st.T72Last or now), 0, 0.1)
+    st.T72Last = now
+    scanCommander(st, now, dt)
     if not st.AutoEnabled then return end
     local origin = st.GunMuzzleCF.Position
     local turretYaw = st.Yaw + st.TurretYaw
@@ -73,11 +151,17 @@ function M.update(st, centre, now)
     st.Firing = point ~= nil
     st.FireTarget = point
     st.Model:SetAttribute("FireActive", st.Firing)
-    if not point and st.WatchYaw then
-        st.HoldMode = "World"
-        st.HoldWorldYaw = st.WatchYaw
+    st.HoldMode = "Hull"
+    if point then
+        st.ScanGoal, st.ScanVelocity = nil, 0
+        st.ScanPauseUntil = now + Config.Scan.Pause
     else
-        st.HoldMode = "Hull"
+        local speed = math.rad((st.Cfg and st.Cfg.TurretSpeed) or 22.5)
+        if st.WatchYaw then
+            turnTurret(st, U.wrapAngle(st.WatchYaw - st.Yaw), speed, dt)
+        else
+            scanTurret(st, now, dt, speed)
+        end
     end
     if point and st.Aligned and now >= (st.T72NextShot.Cannon or 0)
         and inArc(centre, point, turretYaw, {Range = cannon.Range, Angle = 6}) then
@@ -105,11 +189,13 @@ function M.update(st, centre, now)
     for index, spec in Config.MachineGuns do
         if now >= (st.T72NextShot[index] or 0) then
             local yaw = spec.Turret and turretYaw or st.Yaw
-            local mount = st.TurretCF.Position + Vector3.new(0, 1, 0)
+            local mount = mgOrigin(st, spec)
             local enemy = nearest(st, enemies, centre, mount, yaw, spec)
             if enemy then
                 st.T72NextShot[index] = now + spec.Interval
                 Damage.apply(enemy.Model, spec.Damage, "T72MachineGun" .. index, st.Owner)
+                local impact = enemy.Position + Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5)
+                FX:FireAllClients("Shell", mount, impact, (impact - mount).Magnitude / Config.TracerSpeed, "MG")
             end
         end
     end

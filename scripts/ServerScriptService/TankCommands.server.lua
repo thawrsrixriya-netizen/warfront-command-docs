@@ -1,4 +1,3 @@
--- ServerScriptService.TankCommands  (Script)
 -- TankCommands: server authority for command tanks (max 3 per player).
 -- Spawn / Move / Fire with ownership checks; smooth hull motion (turn-in-place for large
 -- heading changes, steering for small ones, braking redirect + 1.5 s pause), suspension pitch,
@@ -16,6 +15,8 @@ local Roads = require(ServerScriptService.WarServer.TankRoadNavigation)
 local Trees = require(ServerScriptService.WarServer.TankTreeImpact)
 local Damage = require(ServerScriptService.WarServer.Damage)
 local BMPVision = require(ServerScriptService.WarServer.BMPVision)
+local T72 = require(ServerScriptService.WarServer.T72Systems)
+local T72Config = require(ReplicatedStorage.T72Config)
 local TrenchSupport = require(ServerScriptService.WarServer.TankTrenchSupport)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -33,7 +34,7 @@ local function findPart(model, name)
 	return x
 end
 
-local function prepareTemplate(template)
+local function prepareTemplate(template, visualName)
 	local hull = template:FindFirstChild("Hull")
 	local turret = template:FindFirstChild("Turret")
 	local muzzle = turret and findPart(turret, "CommandMuzzle")
@@ -81,12 +82,12 @@ local function prepareTemplate(template)
 		GunMuzzleRel = mount:ToObjectSpace(muzzleCF),
 	}
 	-- client-side placement icon / footprint
-	local old = ReplicatedStorage:FindFirstChild("TankPlacementVisual")
+	local old = ReplicatedStorage:FindFirstChild(visualName)
 	if old then
 		old:Destroy()
 	end
 	local vis = U.makeVisual(template:Clone())
-	vis.Name = "TankPlacementVisual"
+	vis.Name = visualName
 	vis:SetAttribute("Width", g.Width)
 	vis:SetAttribute("Length", g.Length)
 	vis.Parent = ReplicatedStorage
@@ -96,7 +97,7 @@ end
 local function loadTemplate()
 	local t = ServerStorage:FindFirstChild(TEMPLATE_NAME)
 	if t and (not geo or geo.Template ~= t) then
-		geo = prepareTemplate(t)
+		geo = prepareTemplate(t, "TankPlacementVisual")
 	end
 end
 loadTemplate()
@@ -147,6 +148,7 @@ end
 -- 4 replicated attributes, so 39+ part CFrames are not replicated every frame (that caused lag).
 local PUBLISH_INTERVAL = 0.05
 local function render(st, force)
+	local geo = st.Geometry
 	local base = CFrame.new(st.Pos) * CFrame.Angles(0, st.Yaw, 0)
 	-- suspension pitch about the ground point under the hull centre
 	local pc = Vector3.new(geo.HullCenterRel.X, -geo.GroundOffset, geo.HullCenterRel.Z)
@@ -182,6 +184,7 @@ local function muzzlePosition(st)
 end
 
 local function hullCentre(st)
+	local geo = st.Geometry
 	return (CFrame.new(st.Pos) * CFrame.Angles(0, st.Yaw, 0)) * geo.HullCenterRel
 end
 
@@ -192,11 +195,23 @@ local function targetInRange(st)
 	return d >= (st.AutoFiring and 0 or C.MinRange) and d <= C.AimRectLength
 end
 
+local shellRicochetChance = 0.30
+
 local function shoot(st)
 	local from = muzzlePosition(st)
 	local target = st.FireTarget
 	if st.AutoFiring and (not BMPVision.allowed(st) or not BMPVision.clearShot(st, from, target)) then return false end
-	CombatFX:FireAllClients("TankShot", from, target, st.Model)
+	local ricochetEnd
+	local flatShot = Vector3.new(target.X - from.X, 0, target.Z - from.Z)
+	if flatShot.Magnitude > 0.01 and math.random() < shellRicochetChance then
+		local direction = flatShot.Unit
+		local sideways = direction:Cross(Vector3.yAxis)
+		local angle = math.rad(math.random(1, 75))
+		local horizontal = (direction + sideways * (math.random(-5, 5) / 25)).Unit
+		local bounce = horizontal * math.cos(angle) + Vector3.yAxis * math.sin(angle)
+		ricochetEnd = target + bounce * math.random(180, 260)
+	end
+	CombatFX:FireAllClients("TankShot", from, target, st.Model, ricochetEnd)
 	local travel = (target - from).Magnitude / C.ShellSpeed
 	local perRound = C.ShotDamage
 	task.delay(travel, function()
@@ -289,14 +304,14 @@ for _,v in ipairs(workspace:GetDescendants()) do markVegetation(v) end
 workspace.DescendantAdded:Connect(markVegetation)
 
 -- OBB/SAT collision uses authoritative vehicle poses, not client-rendered mesh locations.
-local function penetration(pos,yaw,otherPos,otherYaw)
+local function penetration(pos,yaw,otherPos,otherYaw,geo,otherGeo)
  local f,r=U.dirOf(yaw),Vector3.new(math.cos(yaw),0,-math.sin(yaw))
  local of,orr=U.dirOf(otherYaw),Vector3.new(math.cos(otherYaw),0,-math.sin(otherYaw))
  local delta=otherPos-pos
  local depth=math.huge
  for _,axis in ipairs({f,r,of,orr}) do
   local radius=math.abs(axis:Dot(f))*geo.Length/2+math.abs(axis:Dot(r))*geo.Width/2
-  radius+=math.abs(axis:Dot(of))*geo.Length/2+math.abs(axis:Dot(orr))*geo.Width/2+0.2
+  radius+=math.abs(axis:Dot(of))*otherGeo.Length/2+math.abs(axis:Dot(orr))*otherGeo.Width/2+0.2
   local overlap=radius-math.abs(delta:Dot(axis))
   if overlap<=0 then return 0 end
   depth=math.min(depth,overlap)
@@ -306,9 +321,9 @@ end
 local function vehicleAt(st,nextPos)
  for model,other in pairs(tanks) do
   if model~=st.Model and model.Parent and math.abs(nextPos.Y-other.Pos.Y)<3 then
-   local newDepth=penetration(nextPos,st.Yaw,other.Pos,other.Yaw)
+   local newDepth=penetration(nextPos,st.Yaw,other.Pos,other.Yaw,st.Geometry,other.Geometry)
    if newDepth>0 then
-    local oldDepth=penetration(st.Pos,st.CollisionStartYaw or st.Yaw,other.Pos,other.Yaw)
+    local oldDepth=penetration(st.Pos,st.CollisionStartYaw or st.Yaw,other.Pos,other.Yaw,st.Geometry,other.Geometry)
     -- Allow vehicles spawned overlapping to drive apart, but never drive deeper inside.
     if oldDepth<=0 or newDepth>=oldDepth-1e-5 then return model end
    end
@@ -318,6 +333,7 @@ end
 
 local obstacleParams, obstacleParamsAt
 local function obstacleAt(st, nextPos, heading)
+	local geo = st.Geometry
  if not obstacleParams or os.clock()-(obstacleParamsAt or 0)>0.5 then
   obstacleParams=U.groundParams()
   obstacleParams.RespectCanCollide=true
@@ -330,6 +346,7 @@ local function obstacleAt(st, nextPos, heading)
 end
 local ForestNavigation=require(ServerScriptService.WarServer.TankForestNavigation)
 local function sidesBlocked(st)
+	local geo = st.Geometry
  local heading=U.dirOf(st.Yaw)
  local right=Vector3.new(math.cos(st.Yaw),0,-math.sin(st.Yaw))
  local function blocked(sign)
@@ -353,6 +370,7 @@ local function sidesBlocked(st)
 end
 
 local function detour(st,recovery)
+	local geo = st.Geometry
  if not st.Path or st.PlanningRoute then return end
  local resume=table.clone(st.DetourResumePath or st.Path)
  while #resume>1 and (Vector3.new(resume[1].X,0,resume[1].Z)-Vector3.new(st.Pos.X,0,st.Pos.Z)).Magnitude<1 do table.remove(resume,1) end
@@ -440,6 +458,7 @@ local function recover(st, obstacle, isTree, travelSign)
 end
 
 local function stepTank(st, dt)
+	local geo = st.Geometry
 	local turnRate = math.rad(C.MaxTurnSpeed)
 	local vBefore = st.V
 	if st.OverheatUntil and os.clock() >= st.OverheatUntil then
@@ -599,6 +618,9 @@ local function stepTank(st, dt)
 			local treeBlocked,treeObstacle=Trees.check(st.Model,nextPos,heading,geo.Width,geo.Length,motionSign>0)
    local vehicleObstacle=vehicleAt(st,nextPos)
    local solidObstacle=vehicleObstacle or obstacleAt(st,nextPos,heading)
+   if solidObstacle and not vehicleObstacle and Trees.impactPole(solidObstacle,stepHeading*motionSign) then
+    solidObstacle=obstacleAt(st,nextPos,heading)
+   end
    if treeBlocked or solidObstacle then
     st.Yaw=previousYaw
     st.ForestArcs=nil
@@ -675,8 +697,9 @@ end
 RunService.Heartbeat:Connect(function(dt)
 	for model, st in pairs(tanks) do
 		if model.Parent then
-			BMPVision.update(st, fireSequence, stopFire, hullCentre)
+			if not st.IsT72 then BMPVision.update(st, fireSequence, stopFire, hullCentre) end
 			stepTank(st, math.min(dt, 0.1))
+			if st.IsT72 then T72.update(st, hullCentre(st), os.clock()) end
 		else
 			tanks[model] = nil
 			Trees.forget(model)
@@ -688,13 +711,27 @@ end)
 -- [SHARED:Economy] BEGIN  (owner's money system, see doc "To ChatGPT" rule 2.4; do not change or remove)
 local Economy = require(game:GetService("ServerScriptService").WarServer.Economy)
 -- [SHARED:Economy] END
-local function spawnTank(player, point, yaw)
+local t72Geometry
+do -- T-72 is a normal unit now (hotbar slot 3), not Studio-only
+	local template = ServerStorage:FindFirstChild("CommandT72Template")
+	if template then t72Geometry = prepareTemplate(template, "T72PlacementVisual") end
+end
+local function spawnTank(player, point, yaw, isT72)
+	local geometry = geo
+	if isT72 then
+		local template = ServerStorage:FindFirstChild("CommandT72Template")
+		if template and (not t72Geometry or t72Geometry.Template ~= template) then
+			t72Geometry = prepareTemplate(template, "T72PlacementVisual")
+		end
+		geometry = template and t72Geometry or nil
+	end
+	local geo = geometry
 	if not geo then
 		message(player, "Tank model is missing (ServerStorage.CommandTankTemplate)")
 		return
 	end
 	-- [SHARED:Economy] BEGIN  (owner's money system, see doc "To ChatGPT" rule 2.4; do not change or remove)
-	if not Economy.canSummon(player, "BMP") then
+	if not Economy.canSummon(player, isT72 and "MBT" or "BMP") then
 		return
 	end
 	-- [SHARED:Economy] END
@@ -720,6 +757,7 @@ local function spawnTank(player, point, yaw)
 	model:SetAttribute("OwnerUserId", player.UserId)
 	model:SetAttribute("CommandTank", true)
 	model:SetAttribute("TankSlot", slot)
+	if isT72 then model:SetAttribute("VehicleType", "T72") end
 	model:SetAttribute("GroundOffset", geo.GroundOffset)
 	model:SetAttribute("TreeCollisionWidth", geo.Width)
 	model:SetAttribute("TreeCollisionLength", geo.Length)
@@ -736,6 +774,8 @@ local function spawnTank(player, point, yaw)
  gy = TrenchSupport.height(Vector3.new(point.X,gy+geo.GroundOffset,point.Z),yaw,geo,groundParams(),gy)
 	local st = {
 		Model = model,
+		Geometry = geo,
+		IsT72 = isT72,
 		Owner = player,
 		Slot = slot,
 		Hull = model.Hull,
@@ -764,10 +804,10 @@ local function spawnTank(player, point, yaw)
 	tanks[model] = st
 	render(st, true)
 	model.Parent = tanksFolder
-	BMPVision.register(st, hullCentre)
+	if isT72 then T72.register(st, hullCentre) else BMPVision.register(st, hullCentre) end
 	TankCommand:FireClient(player, "Spawned", model, slot)
 	-- [SHARED:Economy] BEGIN  (owner's money system, see doc "To ChatGPT" rule 2.4; do not change or remove)
-	Economy.chargeSummon(player, "BMP")
+	Economy.chargeSummon(player, isT72 and "MBT" or "BMP")
 	-- [SHARED:Economy] END
 end
 
@@ -823,6 +863,7 @@ parkingEvent.Event:Connect(function(player,model,point)
  moveTank(player,st,point) st.UnloadResumePath=resume st.UnloadResumeOnRoad=road
 end)
 local function fireTank(st, point)
+	local geo = st.Geometry
 
 	-- same clamp as the client preview: white circle centre stays in [MinRange+r, Length-r]
 	local r = C.TargetCircleDiameter / 2
@@ -842,6 +883,10 @@ TankCommand.OnServerEvent:Connect(function(player, action, point, yaw, tank)
 	if not U.isFiniteVector(point) then
 		return
 	end
+	if action == "SpawnT72" then
+		if U.isFiniteNumber(yaw) then spawnTank(player, point, yaw, true) end
+		return
+	end
 	if action == "Spawn" then
 		if U.isFiniteNumber(yaw) then
 			spawnTank(player, point, yaw)
@@ -852,13 +897,29 @@ TankCommand.OnServerEvent:Connect(function(player, action, point, yaw, tank)
 	if not st or st.Owner ~= player then
 		return -- ownership enforced on the server
 	end
+	if st.IsT72 and action == "Fire" then
+		local centre = hullCentre(st)
+		local delta = point - centre
+		if Vector3.new(delta.X, 0, delta.Z).Magnitude <= T72Config.Cannon.Range then
+			st.T72ManualTarget = point
+			st.AutoEnabled = true
+		end
+		return
+	elseif st.IsT72 and action == "Stop" then
+		st.T72ManualTarget = nil
+		st.AutoEnabled = false
+		stopFire(st)
+		return
+	end
 	if action == "Watch" then
 		local d=U.flat(point)
 		if not d then return end
 		st.WatchYaw=U.yawOf(d)
 		st.Model:SetAttribute("WatchYaw",st.WatchYaw)
 		st.AutoEnabled=true
-		if st.Firing and not st.AutoFiring then
+		if st.IsT72 then
+			st.T72ManualTarget = nil
+		elseif st.Firing and not st.AutoFiring then
 			local Vision=require(ServerScriptService.WarServer.VisionService)
 			local enemy=Vision.nearestVisible(st.FireTarget,10,"Player")
 			stopFire(st)

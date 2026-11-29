@@ -6,6 +6,18 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v500) — T-72 in hotbar slot 3 (finishes issue #1)
+- The friend's staged T-72 is now a normal unit: slot 3, $500 (`EconomyConfig.Units.MBT`, placeholder), not
+  Studio-only any more. Commander cone is 250° and swings ±20° with the turret (rear 70° blind spot). Tested: cannon
+  100 + 10-stud blast every 6 s, 200 vs tanks, both machine guns hit. See systems/t72.md.
+- Changed: `TankCommands` (T-72 spawn not Studio-only, charges `MBT`), `TankControls` (new `[SHARED:UnitSlots]`
+  block for slot 3, `IsActive` on slot 1, attribute `PlacingVehicle`), `T72Config` (Commander), `UnitUI` (hint says
+  BMP or T-72), `MatchHUD` (slot `IsActive`).
+- **Restored:** `ReplicatedStorage.LobbyTheme`, `WarClient.DefensePlacement` and `StarterPlayerScripts.DefenseClient`
+  were missing from the place (the HUD hung waiting for them; hotbar showed EMPTY). Put back from the v473/v476 copies.
+- **Impact (friend):** the T-72 files are yours to tune; keep the shared blocks. Please don't delete owner scripts;
+  if a save/revert happened on your side, tell the owner.
+
 ## 2026-11-29 (v478) — SQUAD screen: clearer slot numbers
 - Slot numbers are solid sand badges with dark digits; empty "+" is bigger and sand; tab names (UNITS / SKILLS /
   DEFENSE) are no longer outlined (their border stroke was drawing around the text).

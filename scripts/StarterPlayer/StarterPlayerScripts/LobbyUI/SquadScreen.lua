@@ -1,4 +1,3 @@
--- StarterPlayer.StarterPlayerScripts.LobbyUI.SquadScreen  (ModuleScript)
 -- SquadScreen (client, owner): lobby screen after PLAY -> map -> NEXT. Owner's sketch:
 --   top: player character (avatar) + "+" box for player 2 (soon); START (loading screen -> match) + BACK.
 --   bottom: difficulty (EASY/NORMAL/HARD/NIGHTMARE) | UNIT slots 1-6 | SKILL slots 1-3 + DEFENSE slots 1-4 |
@@ -213,9 +212,10 @@ function SquadScreen.new(parentGui, onBack, onStart)
 		corner(b, 4)
 		local st = new("UIStroke", { Color = C.NeonSoft, Thickness = 2, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 		addHover(b, st)
-		local num = new("Frame", { Name = "Number", Size = UDim2.fromOffset(22, 18), BackgroundColor3 = C.Neon, BackgroundTransparency = 0.15, BorderSizePixel = 0 }, b)
+		-- slot number: solid sand badge with dark number (readable on the dark slot)
+		local num = new("Frame", { Name = "Number", Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(24, 20), BackgroundColor3 = C.NeonSoft, BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 3 }, b)
 		corner(num, 3)
-		label(num, { Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBlack, TextSize = 12, Text = tostring(index) })
+		label(num, { Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = T.Bg, TextTransparency = 0, ZIndex = 3, Text = tostring(index) })
 		local name = label(b, { Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBlack, TextSize = 18, Text = "+" })
 		local extra = label(b, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -3), Size = UDim2.fromOffset(44, 13), TextSize = 11, TextColor3 = C.Text, TextXAlignment = Enum.TextXAlignment.Right, Text = "" })
 		slotFrames[kind][index] = { Button = b, Stroke = st, Name = name, Extra = extra }
@@ -379,7 +379,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	for order, t in ipairs({ { "Unit", "UNITS" }, { "Skill", "SKILLS" }, { "Defense", "DEFENSE" } }) do
 		local b = new("TextButton", { Name = t[1], LayoutOrder = order, Size = UDim2.fromOffset(120, 30), BackgroundColor3 = C.Slot, BorderSizePixel = 0, Font = Enum.Font.GothamBlack, TextSize = 13, TextColor3 = C.Text, Text = t[2], AutoButtonColor = false }, tabRow)
 		corner(b)
-		tabs[t[1]] = { Button = b, Stroke = new("UIStroke", { Color = C.Neon, Thickness = 1 }, b) }
+		tabs[t[1]] = { Button = b, Stroke = new("UIStroke", { Color = C.Neon, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b) } -- Border: do not outline the tab text
 		addHover(b)
 		b.Activated:Connect(function()
 			pressAnim(b)
@@ -394,7 +394,8 @@ function SquadScreen.new(parentGui, onBack, onStart)
 			for i, f in pairs(frames) do
 				local item = list[i] and byId[list[i]]
 				f.Name.Text = item and item.Short or "+"
-				f.Name.TextColor3 = item and C.Text or C.Muted
+				f.Name.TextColor3 = item and C.Text or C.NeonSoft -- empty "+" in sand so it reads clearly
+				f.Name.TextSize = item and 18 or 24
 				f.Button.BackgroundColor3 = item and C.SlotFull or C.SlotBox
 				f.Extra.Text = (item and item.Points) and (item.Points .. " PTS") or ""
 				local base = item and KIND_COLOR[kind] or C.NeonSoft

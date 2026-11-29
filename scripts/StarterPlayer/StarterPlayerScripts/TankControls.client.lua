@@ -1,4 +1,3 @@
--- StarterPlayer.StarterPlayerScripts.TankControls  (LocalScript)
 -- TankControls: bottom rotating tank icon (placement), slot buttons 1/2/3, Move/Fire/Close menu,
 -- mouse previews and chassis-centre number labels. UI clicks never issue world commands.
 local Players = game:GetService("Players")
@@ -308,6 +307,7 @@ local selected = {} -- array of Models
 local action = nil -- nil | "Move" | "Fire"
 local preview = nil -- Model in ClientFX
 local placeYaw = 0
+local placeT72 = false
 
 local function isSelected(model)
 	for _, m in ipairs(selected) do
@@ -392,8 +392,9 @@ local function setAction(a)
 	end
 end
 
-local function enterPlacement()
-	if not visualTemplate then
+local function enterPlacement(isT72)
+	local placementVisual = isT72 and ReplicatedStorage:FindFirstChild("T72PlacementVisual") or visualTemplate
+	if not placementVisual then
 		showMessage("Tank model is missing")
 		return
 	end
@@ -401,6 +402,9 @@ local function enterPlacement()
 		showMessage(string.format("Tank limit reached (%d/%d)", C.MaxPerPlayer, C.MaxPerPlayer))
 		return
 	end
+	if InputMode.get() == PLACE then InputMode.exit(PLACE) end -- switching BMP <-> T-72 placement
+	placeT72 = isT72 == true
+	player:SetAttribute("PlacingVehicle", placeT72 and "T-72" or "BMP")
 	InputMode.enter(PLACE, function()
 		clearPreview()
 		player:SetAttribute("TankControlActive", false)
@@ -410,8 +414,8 @@ local function enterPlacement()
 	menu.Visible = false
 	clearPreview()
 	placeYaw = U.yawOf(U.flat(workspace.CurrentCamera.CFrame.LookVector) or Vector3.new(0, 0, -1))
-	local w = visualTemplate:GetAttribute("Width") or 4.7
-	local l = visualTemplate:GetAttribute("Length") or 10.1
+	local w = placementVisual:GetAttribute("Width") or 4.7
+	local l = placementVisual:GetAttribute("Length") or 10.1
 	preview = require(Client.UnitPlacementVisual).new("TankPlacementPreview",Vector3.new(w,.1,l),FX.folder())
 end
 
@@ -422,6 +426,20 @@ iconButton.Activated:Connect(function()
 		enterPlacement()
 	end
 end)
+if RunService:IsStudio() then
+	local testButton = button("Place T-72", gui, UDim2.fromOffset(105, 32))
+	testButton.Position = UDim2.new(1, -120, 0, 90)
+	testButton.Text = "Place T-72"
+	local function updateTestButton()
+		testButton.Visible = player:GetAttribute("InLobby") ~= true
+	end
+	updateTestButton()
+	player:GetAttributeChangedSignal("InLobby"):Connect(updateTestButton)
+	testButton.Activated:Connect(function()
+		if InputMode.get() == PLACE and placeT72 then InputMode.exit(PLACE)
+		else enterPlacement(true) end
+	end)
+end
 for i, b in ipairs(slotButtons) do
 	b.Activated:Connect(function()
 		local t = myTanks()[i]
@@ -435,12 +453,52 @@ require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("UnitSlots")).r
 	Name = "TANK",
 	Economy = "BMP", -- EconomyConfig.Units key (cost / cooldown)
 	Mode = PLACE,
+	IsActive = function() return InputMode.get() == PLACE and not placeT72 end,
 	Call = enterPlacement,
 	Count = function()
 		return countTanks(), C.MaxPerPlayer
 	end,
 	BuildIcon = buildSlotIcon,
 	Hint = "Q / E to rotate, click the ground to place the tank",
+})
+-- [SHARED:UnitSlots] END
+-- [SHARED:UnitSlots] BEGIN  (owner's hotbar bridge: T-72 in slot 3; do not change or remove)
+local function buildT72Icon(vp)
+	local src = ReplicatedStorage:FindFirstChild("T72PlacementVisual")
+	if not src then
+		return false
+	end
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 40
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	local m = src:Clone()
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		elseif d:IsA("Decal") or d:IsA("Texture") or d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		end
+	end
+	local bb = m:GetBoundingBox()
+	m:PivotTo(CFrame.Angles(0, math.rad(-35), 0) * bb:ToObjectSpace(m:GetPivot()))
+	m.Parent = vp
+	local _, size = m:GetBoundingBox()
+	local r = math.max(size.X, size.Y, size.Z)
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, r * 0.7, r * 1.35), Vector3.zero)
+	return true
+end
+require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("UnitSlots")).register(3, {
+	Name = "T-72",
+	Economy = "MBT", -- EconomyConfig.Units key (cost / cooldown)
+	Mode = PLACE,
+	IsActive = function() return InputMode.get() == PLACE and placeT72 end,
+	Call = function() enterPlacement(true) end,
+	Count = function()
+		return countTanks(), C.MaxPerPlayer
+	end,
+	BuildIcon = buildT72Icon,
+	Hint = "Q / E to rotate, click the ground to place the T-72",
 })
 -- [SHARED:UnitSlots] END
 moveBtn.Activated:Connect(function()
@@ -625,7 +683,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		local hit = Aim.groundHit()
 		InputMode.blockClicks(0.25)
 		if hit then
-			TankCommand:FireServer("Spawn", hit, placeYaw)
+			TankCommand:FireServer(placeT72 and "SpawnT72" or "Spawn", hit, placeYaw)
 			InputMode.exit(PLACE)
 		end
 		return

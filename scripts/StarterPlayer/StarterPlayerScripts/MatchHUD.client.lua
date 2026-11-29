@@ -1,4 +1,3 @@
--- StarterPlayer.StarterPlayerScripts.MatchHUD  (LocalScript)
 -- MatchHUD: the in-match screen (owner's layout sketch, 2026-11-21).
 --   top centre   : wave info + AUTO SKIP toggle + SKIP WAVE / SKIP BREAK button
 --   bottom left  : money (summon units, buy equipment) and points (skills)
@@ -631,7 +630,9 @@ local function useSlot(i)
 	if not def then
 		return
 	end
-	if InputMode.get() == def.Mode then
+	local active
+	if def.IsActive then active = def.IsActive() else active = InputMode.get() == def.Mode end
+	if active then
 		InputMode.exit(def.Mode) -- pressing the active slot again cancels
 		return
 	end
@@ -684,6 +685,10 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 end)
 
 ---------------------------------------------------------------- behaviour: hint bar
+local function slotActive(u, mode) -- a slot may share its InputMode with another slot (BMP / T-72)
+	if u.IsActive then return u.IsActive() end
+	return u.Mode == mode
+end
 local function refreshHint(mode)
 	local _, def = SkillActions.byMode(mode)
 	local text = def and def.Hint
@@ -691,7 +696,7 @@ local function refreshHint(mode)
 	if not text then
 		for i = 1, 6 do
 			local u = UnitSlots.get(i)
-			if u and u.Mode == mode and u.Hint then
+			if u and mode ~= nil and slotActive(u, mode) and u.Hint then
 				text = u.Hint
 				cancelKey = u.CancelKey or "X"
 			end
@@ -703,7 +708,7 @@ local function refreshHint(mode)
 	end
 	for i, s in ipairs(slots) do
 		local u = UnitSlots.get(i)
-		local on = u ~= nil and mode ~= nil and u.Mode == mode
+		local on = u ~= nil and mode ~= nil and slotActive(u, mode)
 		s.Stroke.Color = on and C.Accent or C.Line
 		s.Stroke.Thickness = on and 2 or 1
 	end

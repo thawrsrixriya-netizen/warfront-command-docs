@@ -1,4 +1,3 @@
--- ReplicatedStorage.WarClient.UnitUI  (ModuleScript)
 local Players=game:GetService("Players")
 local InputMode=require(script.Parent.InputMode)
 local UI={}
@@ -17,7 +16,7 @@ cancel.BackgroundColor3=Color3.fromRGB(190,55,55) cancel.TextColor3=Color3.new(1
 cancel.Activated:Connect(function() InputMode.blockClicks(.25) InputMode.exit() end)
 local function update(mode)
  hint.Visible=mode=="TankPlace" or mode=="InfantryPlace"
- text.Text=mode=="TankPlace" and "Click to deploy BMP  |  Q / E rotate" or "Click to deploy 6 soldiers  |  Q formation / E rotate"
+ text.Text=mode=="TankPlace" and ("Click to deploy "..(game.Players.LocalPlayer:GetAttribute("PlacingVehicle") or "BMP").."  |  Q / E rotate") or "Click to deploy 6 soldiers  |  Q formation / E rotate"
 end
 InputMode.Changed:Connect(update) update(InputMode.get())
 function UI.adopt(menu,message,kind,ammo)

@@ -308,6 +308,7 @@ local action = nil -- nil | "Move" | "Fire"
 local preview = nil -- Model in ClientFX
 local placeYaw = 0
 local placeT72 = false
+local placeBM21 = false
 
 local function isSelected(model)
 	for _, m in ipairs(selected) do
@@ -392,8 +393,10 @@ local function setAction(a)
 	end
 end
 
-local function enterPlacement(isT72)
-	local placementVisual = isT72 and ReplicatedStorage:FindFirstChild("T72PlacementVisual") or visualTemplate
+local function enterPlacement(isT72, isBM21)
+	local placementVisual = visualTemplate
+	if isBM21 then placementVisual = ReplicatedStorage:FindFirstChild("BM21PlacementVisual")
+	elseif isT72 then placementVisual = ReplicatedStorage:FindFirstChild("T72PlacementVisual") end
 	if not placementVisual then
 		showMessage("Tank model is missing")
 		return
@@ -402,9 +405,10 @@ local function enterPlacement(isT72)
 		showMessage(string.format("Tank limit reached (%d/%d)", C.MaxPerPlayer, C.MaxPerPlayer))
 		return
 	end
-	if InputMode.get() == PLACE then InputMode.exit(PLACE) end -- switching BMP <-> T-72 placement
+	if InputMode.get() == PLACE then InputMode.exit(PLACE) end
 	placeT72 = isT72 == true
-	player:SetAttribute("PlacingVehicle", placeT72 and "T-72" or "BMP")
+	placeBM21 = isBM21 == true
+	player:SetAttribute("PlacingVehicle", placeBM21 and "BM-21" or placeT72 and "T-72" or "BMP")
 	InputMode.enter(PLACE, function()
 		clearPreview()
 		player:SetAttribute("TankControlActive", false)
@@ -453,7 +457,7 @@ require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("UnitSlots")).r
 	Name = "TANK",
 	Economy = "BMP", -- EconomyConfig.Units key (cost / cooldown)
 	Mode = PLACE,
-	IsActive = function() return InputMode.get() == PLACE and not placeT72 end,
+	IsActive = function() return InputMode.get() == PLACE and not placeT72 and not placeBM21 end,
 	Call = enterPlacement,
 	Count = function()
 		return countTanks(), C.MaxPerPlayer
@@ -463,8 +467,8 @@ require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("UnitSlots")).r
 })
 -- [SHARED:UnitSlots] END
 -- [SHARED:UnitSlots] BEGIN  (owner's hotbar bridge: T-72 in slot 3; do not change or remove)
-local function buildT72Icon(vp)
-	local src = ReplicatedStorage:FindFirstChild("T72PlacementVisual")
+local function buildT72Icon(vp, visualName)
+	local src = ReplicatedStorage:FindFirstChild(visualName or "T72PlacementVisual")
 	if not src then
 		return false
 	end
@@ -501,6 +505,16 @@ require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("UnitSlots")).r
 	Hint = "Q / E to rotate, click the ground to place the T-72",
 })
 -- [SHARED:UnitSlots] END
+require(Client.UnitSlots).register(4, {
+	Name = "BM-21",
+	LoadoutId = "BM21", -- lobby card Id (LobbyItemsConfig); owner added 2026-11-29
+	Mode = PLACE,
+	IsActive = function() return InputMode.get() == PLACE and placeBM21 end,
+	Call = function() enterPlacement(false, true) end,
+	Count = function() return countTanks(), C.MaxPerPlayer end,
+	BuildIcon = function(viewport) return buildT72Icon(viewport, "BM21PlacementVisual") end,
+	Hint = "Q / E to rotate, click the ground to place the BM-21",
+})
 moveBtn.Activated:Connect(function()
 	setAction("Move")
 end)
@@ -655,9 +669,9 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		InputMode.blockClicks(.25) InputMode.exit(PLACE) return
 	end
 	if mode==CONTROL then
-		if input.KeyCode==Enum.KeyCode.C then toggleWatch() return
+		if input.KeyCode==Enum.KeyCode.C and watchBtn.Visible then toggleWatch() return
 		elseif input.KeyCode==Enum.KeyCode.Z then InputMode.blockClicks(.25) setAction("Move") return
-		elseif input.KeyCode==Enum.KeyCode.F then InputMode.blockClicks(.25) setAction("Fire") return
+		elseif input.KeyCode==Enum.KeyCode.F and fireBtn.Visible then InputMode.blockClicks(.25) setAction("Fire") return
 		elseif input.KeyCode==Enum.KeyCode.X then stopSelected() return
 		elseif input.KeyCode==Enum.KeyCode.G and unloadBtn.Visible then unloadSelected() return end
 	end
@@ -683,7 +697,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		local hit = Aim.groundHit()
 		InputMode.blockClicks(0.25)
 		if hit then
-			TankCommand:FireServer(placeT72 and "SpawnT72" or "Spawn", hit, placeYaw)
+			TankCommand:FireServer(placeBM21 and "SpawnBM21" or placeT72 and "SpawnT72" or "Spawn", hit, placeYaw)
 			InputMode.exit(PLACE)
 		end
 		return
@@ -861,6 +875,12 @@ RunService.RenderStepped:Connect(function(dt)
 
 	local carrying=false
  for _,m in selected do if m.Parent and (m:GetAttribute("PassengerCount") or 0)>0 then carrying=true end end
+ local hasArmedVehicle = false
+ for _,m in selected do
+  if m.Parent and m:GetAttribute("VehicleType") ~= "BM21" then hasArmedVehicle = true break end
+ end
+ fireBtn.Visible=hasArmedVehicle
+ watchBtn.Visible=#selected>0
  unloadBtn.Visible=carrying
  local mode = InputMode.get()
 	if watchPreview then

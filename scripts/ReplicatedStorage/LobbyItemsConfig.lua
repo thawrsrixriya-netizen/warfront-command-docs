@@ -23,7 +23,9 @@ return {
 		{ Id = "SpecialForces", Kind = "Unit", Name = "Special Forces", Short = "SF", Points = 3, Owned = false,
 			Desc = "Elite squad. Not in the game yet." },
 		{ Id = "T72", Kind = "Unit", Name = "T-72 Tank", Short = "T-72", Points = 5, Owned = true,
-			Desc = "Main battle tank. Cannon 450 studs (200 vs tanks), two machine guns, 3 crew sight cones. Hotbar slot 3." },
+			Desc = "Main battle tank. Cannon 450 studs (200 vs tanks), two machine guns, 3 crew sight cones." },
+		{ Id = "BM21", Kind = "Unit", Name = "BM-21 Grad", Short = "BM-21", Points = 3, Owned = true,
+			Desc = "Multiple rocket launcher truck." },
 
 		{ Id = "Bomber", Kind = "Skill", Name = "SU-34 Bomber", Short = "SU-34", Owned = true,
 			Desc = "5 bombs on a 40 x 80 area. 2 points, 60 s cooldown." },

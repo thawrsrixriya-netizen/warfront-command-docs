@@ -6,6 +6,13 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v510) — BM-21 card in the lobby
+- New SQUAD card **BM-21 Grad** (Id `BM21`, 3 loadout points, owned). The BM-21 hotbar def in `TankControls`
+  got `LoadoutId = "BM21"`, so it is in the hotbar only when equipped. Tested: BMP + BM-21 equipped → hotbar 1 TANK,
+  2 BM-21, rest empty.
+- **Impact (friend):** one line added to your BM-21 `UnitSlots.register(4, {...})` (`LoadoutId`); keep it. Better card
+  text for the BM-21 is welcome (`LobbyItemsConfig` Desc).
+
 ## 2026-11-29 (v509) — Lobby loadout decides the match hotbar
 - START on the SQUAD screen sends the equipped units to the hotbar: hotbar slot *i* = SQUAD unit slot *i*; units not
   equipped disappear from the hotbar. Units with no lobby card (BM-21) stay in the first free slots.

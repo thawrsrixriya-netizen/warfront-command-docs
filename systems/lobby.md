@@ -37,10 +37,11 @@ player sees on join, drawn over the match.
 - Click a card to equip/unequip it; click a filled slot to empty it. Not-owned items show `SHOP`.
 - **Units loadout → match hotbar (2026-11-29, v509):** on START the equipped units decide the hotbar: hotbar slot *i* =
   SQUAD unit slot *i* (keys 1–6 follow). Units that are not equipped are not in the hotbar. Units that have no lobby
-  card yet (today: the friend's BM-21) stay available in the first free slots. Without the lobby (Studio test with the
+  card yet stay available in the first free slots (none today). Without the lobby (Studio test with the
   lobby skipped) every unit stays on its normal slot. Player attribute `LobbyUnits` = the equipped ids, e.g. `"Infantry,T72"`.
   This is client-side only for now (the server does not check the loadout yet).
-- Lobby cards: Infantry, BMP, **T-72** (Id `T72`, was "MBT"), Special Forces (SHOP).
+- Lobby unit cards: Infantry (2 pts), BMP (3), **T-72** (Id `T72`, was "MBT", 5), **BM-21** (Id `BM21`, 3),
+  Special Forces (SHOP).
 - **Still placeholder:** nothing is saved, the shop does not exist, "Owned" is fixed in `LobbyItemsConfig`. Skills and
   defense slots and the difficulty do not change the match yet.
 

@@ -1,4 +1,3 @@
--- StarterPlayer.StarterPlayerScripts.LobbyUI  (LocalScript)
 -- LobbyUI (client, owner): the 2D lobby shown when a player joins. Colours: ReplicatedStorage.LobbyTheme.
 -- Home page (owner's sketch 2026-11-29): left steel column with Play / Unit / Shop / Trade (SOON) and two small
 -- squares (settings, leaderboard); right side a big picture (LobbyTheme.HomeImage) above three empty boxes.
@@ -185,6 +184,10 @@ local function startMatch(state)
 		task.wait(0.4)
 	end
 	player:SetAttribute("LobbyDifficulty", state and state.Difficulty or nil)
+	-- the equipped units decide the match hotbar (slot order = SQUAD slot order)
+	local units = state and state.Units or {}
+	player:SetAttribute("LobbyUnits", table.concat(units, ","))
+	require(game:GetService("ReplicatedStorage"):WaitForChild("WarClient"):WaitForChild("UnitSlots")).setLoadout(units)
 	squad.Close()
 	main.Visible = true
 	setOpen(false)

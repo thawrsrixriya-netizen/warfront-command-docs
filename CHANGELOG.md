@@ -6,6 +6,16 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v509) — Lobby loadout decides the match hotbar
+- START on the SQUAD screen sends the equipped units to the hotbar: hotbar slot *i* = SQUAD unit slot *i*; units not
+  equipped disappear from the hotbar. Units with no lobby card (BM-21) stay in the first free slots.
+- `WarClient.UnitSlots`: `register(slot, def)` is now the unit's *home* slot; new `setLoadout(ids)`, `getLoadout()`,
+  `itemOf(def)`; optional `def.LoadoutId` (lobby item Id; guessed from `Economy` when missing: BMP, Infantry, MBT→T72).
+  `MatchHUD` redraws a slot icon when a different unit moves into it. `LobbyUI` sets player attribute `LobbyUnits`.
+- **Impact (friend):** a new unit should set `LoadoutId` in its `UnitSlots.register` def and get a card in
+  `LobbyItemsConfig` (ask the owner) — otherwise it is always in the hotbar. Never cache `UnitSlots.get(i)` results:
+  after START the same number can hold another unit.
+
 ## 2026-11-29 (v507) — T-72 own speeds, scanning, MG tracers; dashed vision cones; T-72 in the lobby
 - T-72 has its own speeds (driving −35%, turret −25%; BMP unchanged). Watch turns the turret smoothly. Idle: the
   turret scans like the BMP and the commander's cone swings left / right by itself (attribute `CommanderYaw`).

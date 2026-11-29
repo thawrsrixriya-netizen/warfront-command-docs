@@ -608,6 +608,11 @@ SkillActions.Changed:Connect(refreshSkill)
 local function refreshSlot(i)
 	local s = slots[i]
 	local def = UnitSlots.get(i)
+	if s.IconDef ~= def then -- the lobby loadout can move a unit to another slot: redraw its icon
+		s.IconDef = def
+		s.IconBuilt = false
+		for _, ch in ipairs(s.Viewport:GetChildren()) do ch:Destroy() end
+	end
 	if not def then
 		s.Name.Text, s.Name.TextColor3 = "EMPTY", C.Muted
 		s.Cost.Text = ""

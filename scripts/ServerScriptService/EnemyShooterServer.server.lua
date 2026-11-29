@@ -4,6 +4,7 @@
 -- Same rhythm as our infantry's auto-fire (semi shots, short pauses, magazine + reload).
 -- A unit standing close behind a sandbag wall is not hit: the bullet hits the wall and lowers its health.
 -- To add more: copy the model (Ctrl+D) and move it. It is an enemy (tag "Enemy"), so our units shoot back.
+-- Attribute Invincible = true (set on Workspace.EnemyRifleman): takes no damage, for testing. Untick it to make it killable.
 local RS = game:GetService("ReplicatedStorage")
 local CS = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")

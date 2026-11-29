@@ -25,6 +25,8 @@ Defenses belong to the owner since 2026-11-29 (see RULES.md §1). Numbers: `Repl
   shoots with the infantry auto-fire rhythm (semi shots, pauses, magazine 30, reload 2.5 s, 12 damage).
 - It is an enemy (tag `Enemy`, `UnitType = Soldier`), so our units see and shoot it, and it shows the enemy HP bar.
   It is removed 3 s after death (no respawn). Not counted by the wave system.
+- **Invincible test switch:** attribute `Invincible = true` on the model (set on `Workspace.EnemyRifleman`) → it takes
+  no damage from anything (`Damage.apply` returns 0), so it keeps shooting for tests. Untick it to make it killable.
 - Shot tracers reuse the infantry `Remotes.InfantryCommand` "Shot" event (the friend's `InfantryRifleFX`).
 
 ## Enemy damage to our units — `WarServer.Damage.applyToUnit(model, amount, source)`

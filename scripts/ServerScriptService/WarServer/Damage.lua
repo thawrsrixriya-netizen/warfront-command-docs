@@ -23,6 +23,10 @@ function Damage.apply(model, amount, source, attacker)
 	if not Registry.isEnemyModel(model) then
 		return 0
 	end
+	-- Test bots with attribute Invincible = true take no damage (owner's test switch)
+	if model:GetAttribute("Invincible") then
+		return 0
+	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then
 		return 0

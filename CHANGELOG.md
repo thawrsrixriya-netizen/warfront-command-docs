@@ -6,6 +6,11 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v466) — Test bot can be made invincible
+- Attribute `Invincible = true` on an enemy model makes `Damage.apply` ignore it. `Workspace.EnemyRifleman` has it on, so
+  our soldiers cannot kill it before it shoots. Untick the attribute to make it killable again.
+- **Impact:** none (only models with that attribute).
+
 ## 2026-11-29 (v465) — Sandbags have health; static enemy rifleman
 - The map's sandbags (parts named `Sandbag`) are grouped into 30 walls with health. A wall stops enemy bullets aimed at
   units standing close behind it (the wall loses health instead) and falls apart at 0.

@@ -6,6 +6,16 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v515) — T-72 shots start at the real muzzles
+- New Attachments in `ServerStorage.CommandT72Template`: `RoofMGMuzzle` (roof MG barrel tip), `CoaxMuzzle` (coaxial
+  MG tip); `CommandMuzzle` got a `BMPMuzzleSmoke` copy. `T72Systems` fires the MGs from these points and sends
+  `("Shell", from, to, time, "MG", model, muzzleName)`.
+- `CombatFXClient` (shared): new `[SHARED:MuzzleFX]` helper; "Shell" with model + muzzle name and every "TankShot"
+  start at the muzzle Attachment of the tank the client draws (BMP too). The friend's T-72 sounds are unchanged.
+  Tested: all three start points = the model's attachments (0.00 studs off).
+- **Impact (friend):** keep the three Attachments in the T-72 template (move them if you change the model). New
+  vehicles can use the same: put an Attachment at the barrel tip and pass its name.
+
 ## 2026-11-29 (v510) — BM-21 card in the lobby
 - New SQUAD card **BM-21 Grad** (Id `BM21`, 3 loadout points, owned). The BM-21 hotbar def in `TankControls`
   got `LoadoutId = "BM21"`, so it is in the hotbar only when equipped. Tested: BMP + BM-21 equipped → hotbar 1 TANK,

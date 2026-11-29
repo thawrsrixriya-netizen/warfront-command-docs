@@ -19,6 +19,13 @@ function M.register(st, centre)
     })
     st.AutoEnabled = true
     st.T72NextShot = {}
+    -- machine-gun muzzles (Attachments RoofMGMuzzle / CoaxMuzzle in the template), relative to the turret pivot
+    st.T72MGRel = {}
+    local turretPivot = st.Model.Turret:GetPivot()
+    for _, name in {"RoofMGMuzzle", "CoaxMuzzle"} do
+        local att = st.Model.Turret:FindFirstChild(name, true)
+        if att then st.T72MGRel[name] = turretPivot:ToObjectSpace(att.WorldCFrame) end
+    end
     st.T72CmdRel = 0
     st.ScanPauseUntil = os.clock() + 2 + math.random() * 2
 end
@@ -130,10 +137,13 @@ local function scanTurret(st, now, dt, maxSpeed)
     end
 end
 
+local function mgName(spec)
+    return spec.Mount == "Coax" and "CoaxMuzzle" or "RoofMGMuzzle"
+end
+
 local function mgOrigin(st, spec)
-    if spec.Mount == "Coax" and st.GunMuzzleCF then
-        return st.GunMuzzleCF.Position + Vector3.new(0, -0.35, 0)
-    end
+    local rel = st.T72MGRel and st.T72MGRel[mgName(spec)]
+    if rel then return (st.TurretCF * rel).Position end
     return st.TurretCF.Position + Vector3.new(0, 1.8, 0)
 end
 
@@ -195,7 +205,7 @@ function M.update(st, centre, now)
                 st.T72NextShot[index] = now + spec.Interval
                 Damage.apply(enemy.Model, spec.Damage, "T72MachineGun" .. index, st.Owner)
                 local impact = enemy.Position + Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5)
-                FX:FireAllClients("Shell", mount, impact, (impact - mount).Magnitude / Config.TracerSpeed, "MG")
+                FX:FireAllClients("Shell", mount, impact, (impact - mount).Magnitude / Config.TracerSpeed, "MG", st.Model, mgName(spec))
             end
         end
     end

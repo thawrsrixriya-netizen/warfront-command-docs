@@ -43,3 +43,18 @@ Defenses belong to the owner since 2026-11-29 (see RULES.md §1). Numbers: `Repl
   become walls.
 - Bot AI that shoots our units: call `Damage.applyToUnit` and check `SandbagService.coverBetween` first, so
   sandbags protect our units the same way.
+
+## Buying and placing sandbags (SHOP) — `WarClient.DefensePlacement`, `ServerScriptService.DefenseServer`
+- SHOP → SANDBAGS → **BUY** ($100, PLACEHOLDER, `EconomyConfig.Defenses.Sandbags.Cost`). A see-through curved
+  sandbag wall follows the mouse: **hold Q / E** to rotate, **click** to place (green box = OK, red = blocked, the hint
+  says why), **X / Esc / right click** cancels. Money is taken only when the wall is really placed.
+- One bought wall = the curved sandbag mesh (`ReplicatedStorage.DefenseTemplates.Sandbags`), health 300
+  (`DefenseConfig.Placeable.Sandbags`), max 20 per player. It protects exactly like the map walls.
+- **Click any sandbag wall** (no other mode active): white outline + a panel with its health.
+  Your own placed wall: **X**, then **X again within 3 s** removes it (deleted, **no money back**). Map walls and other
+  players' walls cannot be removed. Esc or clicking elsewhere deselects.
+- Server: `Remotes.DefenseCommand` — `("Place", "Sandbags", cframe)`, `("Remove", wallId)`; the server re-checks
+  money, limit and the spot (`WarShared.DefensePlacementCheck`: flat ground, nothing solid in the way).
+  Placed walls live in `Workspace.PlacedDefenses` (attributes `OwnerUserId`, `Placed`).
+- Every wall part has attributes `SandbagWall` (id), `WallHealth`, `WallMaxHealth`.
+- While placing, the InputMode is `DefensePlace`. Q / E / X are used only while placing or while a wall is selected.

@@ -14,6 +14,10 @@ return {
 		MeshIds = { "rbxassetid://9902447754" },
 		MeshWallHealth = 300,
 	},
+	-- Defences the player buys in the SHOP and places (price: EconomyConfig.Defenses)
+	Placeable = {
+		Sandbags = { Name = "SANDBAGS", Template = "Sandbags", Health = 300, MaxPerPlayer = 20 },
+	},
 	EnemyRifleman = {
 		Tag = "EnemyShooter",   -- CollectionService tag on the bot model (copy the model to add more)
 		Health = 100,

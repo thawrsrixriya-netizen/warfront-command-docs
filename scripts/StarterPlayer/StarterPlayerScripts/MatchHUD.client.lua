@@ -415,12 +415,22 @@ local EQUIPMENT = {
 }
 local shopPage = new("Frame", { Name = "ShopPage", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false }, list)
 new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, shopPage)
+-- [Defense] SANDBAGS can be bought (owner's DefensePlacement); the others are still SOON
+local DefensePlacement = require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("DefensePlacement"))
+local sandbagBuy = nil
 for i, e in ipairs(EQUIPMENT) do
-	local _, b, status = card(i, e.Color, e.Name, e.Kind, e.Lines, "$ " .. DASH, C.Money, shopPage)
-	b.Text = "SOON"
-	b.BackgroundColor3 = C.Grey
-	b.AutoButtonColor = false
-	status.Text = "NOT AVAILABLE YET"
+	local price = e.Name == "SANDBAGS" and DefensePlacement.price("Sandbags")
+	local _, b, status = card(i, e.Color, e.Name, e.Kind, e.Lines, price and ("$ " .. price) or ("$ " .. DASH), C.Money, shopPage)
+	if price then
+		b.Text = "BUY"
+		status.Text = "Q / E rotate  ·  click to place"
+		sandbagBuy = b
+	else
+		b.Text = "SOON"
+		b.BackgroundColor3 = C.Grey
+		b.AutoButtonColor = false
+		status.Text = "NOT AVAILABLE YET"
+	end
 end
 
 -- SKILLS: paid with points, 3 skill slots
@@ -552,6 +562,12 @@ end
 shopBtn.Activated:Connect(function()
 	setPage(openPage ~= "Shop" and "Shop" or nil)
 end)
+if sandbagBuy then
+	sandbagBuy.Activated:Connect(function()
+		setPage(nil)
+		DefensePlacement.start("Sandbags")
+	end)
+end
 skillsBtn.Activated:Connect(function()
 	setPage(openPage ~= "Skills" and "Skills" or nil)
 end)

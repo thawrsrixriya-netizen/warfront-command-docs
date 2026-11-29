@@ -6,6 +6,8 @@
 --   SandbagService.init()
 --   SandbagService.coverBetween(fromPos, targetPos) -> wall, hitPosition | nil
 --   SandbagService.damage(wall, amount)
+--   SandbagService.addMeshWall(part, health) / get(id) / removeWall(wall)
+-- Every wall part carries attributes SandbagWall (id), WallHealth, WallMaxHealth (clients read these).
 --   SandbagService.Broken  (event: wallId)
 local Debris = game:GetService("Debris")
 local C = require(game.ReplicatedStorage.DefenseConfig).Sandbag
@@ -38,6 +40,40 @@ local function makeMarker(w)
 	fill.BorderSizePixel = 0 fill.Parent = bg
 	p.Parent = folder
 	w.Marker, w.Gui, w.Fill = p, g, fill
+end
+
+local function setPartHealth(w)
+	for _, b in ipairs(w.Bags) do
+		if b.Parent then
+			b:SetAttribute("WallHealth", w.Health)
+			b:SetAttribute("WallMaxHealth", w.Max)
+		end
+	end
+end
+
+-- One MeshPart = one whole wall (map meshes in DefenseConfig.Sandbag.MeshIds, and bought sandbags).
+function S.addMeshWall(d, hp)
+	d.Anchored = true
+	hp = hp or C.MeshWallHealth or C.MinHealth
+	local w = { Id = #walls + 1, Bags = { d }, Mesh = d, Center = d.Position,
+		Radius = math.max(d.Size.X, d.Size.Z) / 2 + 1,
+		Top = d.Position + Vector3.new(0, d.Size.Y / 2, 0), Health = hp, Max = hp }
+	table.insert(walls, w)
+	d:SetAttribute("SandbagWall", w.Id)
+	makeMarker(w)
+	setPartHealth(w)
+	return w
+end
+
+function S.get(id) return walls[id] end
+
+-- Removed by its owner (sold / deleted): gone at once, no falling bags.
+function S.removeWall(w)
+	if not w or w.Broken then return end
+	w.Broken = true
+	if w.Marker then w.Marker:Destroy() end
+	for _, b in ipairs(w.Bags) do b:Destroy() end
+	broken:Fire(w.Id)
 end
 
 function S.init()
@@ -79,20 +115,14 @@ function S.init()
 		table.insert(walls, w)
 		for _, b in ipairs(list) do b:SetAttribute("SandbagWall", w.Id) end
 		makeMarker(w)
+		setPartHealth(w)
 	end
 	-- whole-wall meshes (DefenseConfig.Sandbag.MeshIds): each part is one wall
 	local meshIds = {}
 	for _, id in ipairs(C.MeshIds or {}) do meshIds[id] = true end
 	for _, d in ipairs(workspace:GetDescendants()) do
 		if d:IsA("MeshPart") and meshIds[tostring(d.MeshContent.Uri)] and not d:GetAttribute("SandbagWall") then
-			d.Anchored = true
-			local hp = C.MeshWallHealth or C.MinHealth
-			local w = { Id = #walls + 1, Bags = { d }, Mesh = d, Center = d.Position,
-				Radius = math.max(d.Size.X, d.Size.Z) / 2 + 1,
-				Top = d.Position + Vector3.new(0, d.Size.Y / 2, 0), Health = hp, Max = hp }
-			table.insert(walls, w)
-			d:SetAttribute("SandbagWall", w.Id)
-			makeMarker(w)
+			S.addMeshWall(d)
 		end
 	end
 end
@@ -182,6 +212,7 @@ function S.damage(w, amount)
 	if not w or w.Broken or type(amount) ~= "number" or amount ~= amount or amount <= 0 then return end
 	w.Health = math.max(0, w.Health - amount)
 	w.Marker:SetAttribute("Health", w.Health)
+	setPartHealth(w)
 	w.Fill.Size = UDim2.fromScale(w.Health / w.Max, 1)
 	w.Gui.Enabled = w.Health < w.Max
 	if w.Health <= 0 then S.breakWall(w) end

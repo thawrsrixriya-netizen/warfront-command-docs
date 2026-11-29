@@ -25,7 +25,7 @@ stop; do not work around it. These rules change only when both developers agree,
 | Vehicles (shared) | TankControls | Friend — do not remove the `[SHARED:UnitSlots]` blocks |
 | Infantry | InfantryCommands, InfantryControls, InfantryRender, InfantryRifleFX, InfantryConfig, InfantryAnimation, InfantryRiflePose, WarServer.Infantry* | Friend (contains owner `[SHARED:...]` blocks) |
 | Unit UI | WarClient.UnitUI | Friend (ends with an owner `[SHARED:UnitPanel]` block) |
-| Defenses | DefenseConfig, DefenseServer, SandbagService, EnemyShooterServer | Owner |
+| Defenses | DefenseConfig, DefenseServer, SandbagService, EnemyShooterServer, DefensePlacement, DefensePlacementCheck, DefenseClient | Owner |
 | Map + weather | OvercastWeatherServer, OvercastRainClient, scripts inside Workspace | Friend |
 | Shared | WarConfig, WarUtil, FX, CombatFXClient | Agree before changing |
 

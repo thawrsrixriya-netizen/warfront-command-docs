@@ -6,6 +6,15 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v473) — Buy sandbags in the SHOP and place them
+- SHOP → SANDBAGS → BUY ($100 placeholder): preview follows the mouse, hold Q / E to rotate, click to place.
+  Click a sandbag wall to see its health; your own placed wall: X then X again removes it (no refund).
+- New: `WarClient.DefensePlacement`, `StarterPlayerScripts.DefenseClient`, `WarShared.DefensePlacementCheck`,
+  `ReplicatedStorage.DefenseTemplates.Sandbags`, `Remotes.DefenseCommand`, `EconomyConfig.Defenses`,
+  `DefenseConfig.Placeable`. The SANDBAGS card in `MatchHUD` now has a BUY button (AA GUN / HEAVY MG still SOON).
+- **Impact (friend):** while the InputMode is `DefensePlace`, Q / E rotate the sandbags (your infantry Q toggle still
+  fires; harmless). Do not bind new actions to X while a wall is selected. See systems/defenses.md.
+
 ## 2026-11-29 (v469) — Curved sandbag walls count too
 - The 15 curved sandbag-wall meshes (mesh `rbxassetid://9902447754`, parts named `MeshPart`) are now sandbag walls
   (300 health each, anchored at start). Before, they were ignored and blocked the bot's sight completely.

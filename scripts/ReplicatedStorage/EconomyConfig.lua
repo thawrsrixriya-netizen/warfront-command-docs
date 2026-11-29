@@ -26,6 +26,10 @@ return {
 		Bomber = { Points = 2, Cooldown = 60 },
 		AC130 = { Points = 3, Cooldown = 120 },
 	},
+	-- defences bought in the SHOP (key = DefenseConfig.Placeable id). PLACEHOLDER prices.
+	Defenses = {
+		Sandbags = { Label = "Sandbags", Cost = 100 },
+	},
 	-- SU-34 and FPV start their cooldown when called; AC-130 when it has left.
 	-- A flying skill that gets shot down: cooldown x this, rounded to whole seconds (60 -> 105).
 	ShotDownCooldownMultiplier = 1.75,

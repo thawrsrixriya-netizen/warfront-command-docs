@@ -6,6 +6,16 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v503) — Map falling apart: stray A-Chassis scripts removed from Workspace
+- Two `A-Chassis Tune` folders (from the BM-21 GRAD free model) were sitting **directly in Workspace**. Their
+  `Initialize` script treats its parent's parent as "the car" — that was Workspace itself — so on game start it
+  unanchored the whole map (ground, props fell, things broke).
+- Moved both to `ServerStorage.StrayAChassisFromWorkspace_20261129` (nothing deleted). Tested: after 10 s of Play,
+  0 unanchored map parts.
+- **Impact (friend):** an `A-Chassis Tune` must stay **inside its vehicle model**, never loose in Workspace. When you
+  insert a car model, check nothing fell out of it. A-Chassis is a Toolbox model with scripts — tell the owner
+  before adding more (RULES.md §4).
+
 ## 2026-11-29 (v500) — T-72 in hotbar slot 3 (finishes issue #1)
 - The friend's staged T-72 is now a normal unit: slot 3, $500 (`EconomyConfig.Units.MBT`, placeholder), not
   Studio-only any more. Commander cone is 250° and swings ±20° with the turret (rear 70° blind spot). Tested: cannon

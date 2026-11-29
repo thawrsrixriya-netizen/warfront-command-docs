@@ -1,7 +1,8 @@
 -- StarterPlayer.StarterPlayerScripts.LobbyUI  (LocalScript)
--- LobbyUI (client, owner): the 2D lobby shown when a player joins (military-base look, red neon edges).
--- PLAY opens the battlefield map (child module PlayScreen). Layout (owner's sketch): left column PLAY / UNIT / SHOP / TRADE (SOON), two small square buttons under it
--- (settings, leaderboard), a grey "monitor" screen in the middle. Buttons do nothing yet (hover only).
+-- LobbyUI (client, owner): the 2D lobby shown when a player joins. Colours: ReplicatedStorage.LobbyTheme.
+-- Home page (owner's sketch 2026-11-29): left steel column with Play / Unit / Shop / Trade (SOON) and two small
+-- squares (settings, leaderboard); right side a big picture (LobbyTheme.HomeImage) above three empty boxes.
+-- PLAY opens the battlefield map (child module PlayScreen). UNIT, SHOP, TRADE and the two squares do nothing yet.
 -- While the lobby is open it covers the match and swallows game keys. START on the SQUAD screen shows the friend's
 -- loading screen (ReplicatedFirst.WarfrontLoading.Template), closes the lobby behind it and fades into the match
 -- (same place for now - separate match places come later).
@@ -12,18 +13,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 
-local C = {
-	Bg1 = Color3.fromRGB(14, 17, 15),
-	Bg2 = Color3.fromRGB(28, 32, 27),
-	Steel = Color3.fromRGB(34, 38, 36),
-	SteelHi = Color3.fromRGB(48, 53, 50),
-	Neon = Color3.fromRGB(255, 40, 40),
-	NeonSoft = Color3.fromRGB(255, 90, 90),
-	Text = Color3.fromRGB(236, 230, 226),
-	Muted = Color3.fromRGB(140, 140, 135),
-	Screen = Color3.fromRGB(78, 82, 86),
-	ScreenDark = Color3.fromRGB(58, 61, 64),
-}
+local T = require(ReplicatedStorage:WaitForChild("LobbyTheme"))
 
 local function new(class, props, parent)
 	local o = Instance.new(class)
@@ -33,163 +23,115 @@ local function new(class, props, parent)
 	o.Parent = parent
 	return o
 end
-local function corner(p, r)
-	return new("UICorner", { CornerRadius = UDim.new(0, r or 4) }, p)
+local function line(props, parent) -- a thin white line
+	props.BackgroundColor3 = props.BackgroundColor3 or T.Line
+	props.BorderSizePixel = 0
+	return new("Frame", props, parent)
 end
--- red neon edge: a sharp line + a soft wider glow
-local function neon(p, thickness)
-	local glow = new("UIStroke", { Color = C.Neon, Thickness = (thickness or 2) + 5, Transparency = 0.82, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p)
-	local line = new("UIStroke", { Color = C.Neon, Thickness = thickness or 2, Transparency = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p)
-	return line, glow
+local function outline(p, color, thickness)
+	return new("UIStroke", { Color = color or T.Line, Thickness = thickness or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p)
 end
 
 local gui = new("ScreenGui", { Name = "Lobby", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
 
----------------------------------------------------------------- background: base wall, grid, vignette, hazard bands
--- note: a UIGradient's colours MULTIPLY the background colour, so gradient parents use white
-local bg = new("TextButton", { Name = "Background", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, gui)
-new("UIGradient", { Rotation = 70, Color = ColorSequence.new(C.Bg2, C.Bg1) }, bg)
-local grid = new("Frame", { Name = "Grid", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, bg)
-for i = 0, 40 do
-	new("Frame", { Size = UDim2.new(0, 1, 1, 0), Position = UDim2.new(i / 40, 0, 0, 0), BackgroundColor3 = Color3.fromRGB(70, 80, 70), BackgroundTransparency = 0.9, BorderSizePixel = 0 }, grid)
-	new("Frame", { Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, i / 24, 0), BackgroundColor3 = Color3.fromRGB(70, 80, 70), BackgroundTransparency = 0.9, BorderSizePixel = 0 }, grid)
-end
-local function band(y, anchorY)
-	local b = new("Frame", { Name = "HazardBand", AnchorPoint = Vector2.new(0, anchorY), Position = UDim2.new(0, 0, y, 0), Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = C.Steel, BorderSizePixel = 0, ClipsDescendants = true }, bg)
-	for i = 0, 120 do
-		new("Frame", { Size = UDim2.fromOffset(10, 30), Position = UDim2.fromOffset(i * 24 - 10, -10), Rotation = 45, BackgroundColor3 = Color3.fromRGB(120, 25, 25), BorderSizePixel = 0 }, b)
-	end
-	new("Frame", { AnchorPoint = Vector2.new(0, anchorY == 0 and 1 or 0), Position = UDim2.new(0, 0, anchorY == 0 and 1 or 0, 0), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = C.Neon, BackgroundTransparency = 0.2, BorderSizePixel = 0 }, b)
-	return b
-end
-band(0, 0)
-band(1, 1)
-local vignette = new("Frame", { Name = "Vignette", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, BackgroundTransparency = 0 }, bg)
-new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.25, 1), NumberSequenceKeypoint.new(0.75, 1), NumberSequenceKeypoint.new(1, 0.35) }) }, vignette)
+---------------------------------------------------------------- background (blocks clicks to the match behind)
+new("TextButton", { Name = "Background", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Bg, BorderSizePixel = 0 }, gui)
 
--- the main lobby page (menu + monitor); hidden while a sub-screen such as PLAY is open
+-- the home page (owner's sketch 2026-11-29); hidden while a sub-screen such as PLAY is open
 local main = new("Frame", { Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
+local frame = new("Frame", { Name = "Frame", Position = UDim2.fromOffset(24, 24), Size = UDim2.new(1, -48, 1, -48), BackgroundColor3 = T.Panel, BorderSizePixel = 0 }, main)
+outline(frame)
+line({ Name = "TopLine2", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 1) }, frame)
 
----------------------------------------------------------------- left column
-local LEFT, TOP, COL_W, BTN_H = 28, 70, 330, 128
-local column = new("Frame", { Name = "Menu", Position = UDim2.fromOffset(LEFT, TOP), Size = UDim2.fromOffset(COL_W, BTN_H * 4), BackgroundTransparency = 1 }, main)
+---------------------------------------------------------------- left column: steel panel with diagonal rain streaks
+local LEFT_W = 0.27
+local column = new("Frame", { Name = "Menu", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(LEFT_W, 0, 1, -5), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true }, frame)
+new("UIGradient", { Rotation = 90, Color = ColorSequence.new(T.PanelHi, T.Panel) }, column)
+for i = -20, 60 do
+	new("Frame", { Name = "Streak", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, i * 14, 0.5, 0), Size = UDim2.new(0, 1, 2.4, 0), Rotation = 18, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = (i % 3 == 0) and 0.9 or 0.95, BorderSizePixel = 0 }, column)
+end
+-- double vertical line between the column and the right side
+line({ Name = "SplitA", Position = UDim2.new(LEFT_W, 0, 0, 5), Size = UDim2.new(0, 1, 1, -5) }, frame)
+line({ Name = "SplitB", Position = UDim2.new(LEFT_W, 4, 0, 5), Size = UDim2.new(0, 1, 1, -5) }, frame)
 
 local buttons = {}
-local function menuButton(i, title, sub, disabled)
+local function pressAnim(b)
+	local sc = b:FindFirstChildOfClass("UIScale") or new("UIScale", {}, b)
+	sc.Scale = 0.94
+	TweenService:Create(sc, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+local function menuButton(i, title, disabled)
 	local b = new("TextButton", {
-		Name = title,
+		Name = string.upper(title),
 		Text = "",
 		AutoButtonColor = false,
-		Position = UDim2.fromOffset(0, (i - 1) * BTN_H),
-		Size = UDim2.fromOffset(COL_W, BTN_H - 8),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.15 + (i - 1) * 0.2),
+		Size = UDim2.new(0.58, 0, 0, 66),
+		BackgroundColor3 = T.Button,
 		BorderSizePixel = 0,
 	}, column)
-	corner(b, 3)
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.SteelHi, C.Steel) }, b)
-	local line, glow = neon(b, 2)
-	-- side marker + rivets
-	local marker = new("Frame", { Name = "Marker", Position = UDim2.fromOffset(0, 10), Size = UDim2.new(0, 5, 1, -20), BackgroundColor3 = C.Neon, BorderSizePixel = 0 }, b)
-	for _, pos in ipairs({ UDim2.fromOffset(10, 8), UDim2.new(1, -16, 0, 8), UDim2.new(0, 10, 1, -14), UDim2.new(1, -16, 1, -14) }) do
-		corner(new("Frame", { Size = UDim2.fromOffset(6, 6), Position = pos, BackgroundColor3 = Color3.fromRGB(80, 85, 82), BorderSizePixel = 0 }, b), 3)
-	end
-	local label = new("TextLabel", {
-		Name = "Title",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(30, 0),
-		Size = UDim2.new(1, -60, 1, sub and -22 or 0),
-		Font = Enum.Font.GothamBlack,
-		TextSize = 34,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = disabled and C.Muted or C.Text,
-		Text = title,
-	}, b)
-	if sub then
-		new("TextLabel", {
-			Name = "Tag",
-			BackgroundTransparency = 1,
-			Position = UDim2.new(0, 32, 1, -42),
-			Size = UDim2.new(1, -60, 0, 18),
-			Font = Enum.Font.GothamBold,
-			TextSize = 14,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.NeonSoft,
-			Text = sub,
-		}, b)
-	end
+	new("UISizeConstraint", { MinSize = Vector2.new(170, 0), MaxSize = Vector2.new(320, 90) }, b)
+	local stroke = outline(b, disabled and T.LineDim or T.Line, 1)
+	local label = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Font = T.Font, TextSize = 32, TextColor3 = disabled and T.Muted or T.Text, Text = title }, b)
 	if disabled then
-		line.Transparency, glow.Transparency, marker.BackgroundTransparency = 0.6, 0.95, 0.6
+		new("TextLabel", { Name = "Tag", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.fromOffset(60, 14), Font = T.FontBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = T.Accent, Text = "SOON" }, b)
 	end
-	-- hover: brighter glow, slight slide (buttons do nothing yet)
 	b.MouseEnter:Connect(function()
-		if disabled then
-			return
-		end
-		TweenService:Create(glow, TweenInfo.new(0.15), { Transparency = 0.55 }):Play()
-		TweenService:Create(label, TweenInfo.new(0.15), { Position = UDim2.fromOffset(40, 0) }):Play()
+		if disabled then return end
+		stroke.Color, stroke.Thickness = T.Accent, 2
+		label.TextColor3 = T.AccentSoft
+		TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = T.PanelHi }):Play()
 	end)
 	b.MouseLeave:Connect(function()
-		TweenService:Create(glow, TweenInfo.new(0.15), { Transparency = disabled and 0.95 or 0.82 }):Play()
-		TweenService:Create(label, TweenInfo.new(0.15), { Position = UDim2.fromOffset(30, 0) }):Play()
+		if disabled then return end
+		stroke.Color, stroke.Thickness = T.Line, 1
+		label.TextColor3 = T.Text
+		TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = T.Button }):Play()
 	end)
-	buttons[title] = b
+	b.Activated:Connect(function()
+		if not disabled then pressAnim(b) end
+	end)
+	buttons[string.upper(title)] = b
 	return b
 end
-menuButton(1, "PLAY")
-menuButton(2, "UNIT")
-menuButton(3, "SHOP")
-menuButton(4, "TRADE", "SOON", true)
+menuButton(1, "Play")
+menuButton(2, "Unit")
+menuButton(3, "Shop")
+menuButton(4, "Trade", true)
 
--- two small square buttons under the column: settings, leaderboard
-local function squareButton(x, name, icon, fallback)
-	local b = new("ImageButton", {
-		Name = name,
-		AutoButtonColor = false,
-		Position = UDim2.fromOffset(LEFT + x, TOP + BTN_H * 4 + 6),
-		Size = UDim2.fromOffset(56, 56),
-		BackgroundColor3 = C.Steel,
-		BorderSizePixel = 0,
-		Image = "",
-	}, main)
-	corner(b, 3)
-	local _, glow = neon(b, 2)
-	new("ImageLabel", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 1, Image = icon, ImageColor3 = C.Text }, b)
-	b:SetAttribute("Label", fallback)
-	b.MouseEnter:Connect(function()
-		TweenService:Create(glow, TweenInfo.new(0.15), { Transparency = 0.55 }):Play()
-	end)
-	b.MouseLeave:Connect(function()
-		TweenService:Create(glow, TweenInfo.new(0.15), { Transparency = 0.82 }):Play()
-	end)
+-- two small square buttons in the bottom-left corner: settings, leaderboard
+local function squareButton(x, name, icon)
+	local b = new("ImageButton", { Name = name, AutoButtonColor = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, x, 1, -12), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = T.Button, BorderSizePixel = 0, Image = "" }, column)
+	local stroke = outline(b)
+	new("ImageLabel", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1, Image = icon, ImageColor3 = T.Text }, b)
+	b.MouseEnter:Connect(function() stroke.Color, stroke.Thickness = T.Accent, 2 end)
+	b.MouseLeave:Connect(function() stroke.Color, stroke.Thickness = T.Line, 1 end)
+	b.Activated:Connect(function() pressAnim(b) end)
 	buttons[name] = b
 	return b
 end
-squareButton(0, "Settings", "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png", "SETTINGS")
-squareButton(70, "Leaderboard", "rbxasset://textures/ui/Settings/MenuBarIcons/PlayersTabIcon.png", "LEADERBOARD")
+squareButton(12, "Settings", "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png")
+squareButton(60, "Leaderboard", "rbxasset://textures/ui/Settings/MenuBarIcons/PlayersTabIcon.png")
 
----------------------------------------------------------------- centre: grey monitor screen
-local screenLeft = LEFT + COL_W + 40
-local monitor = new("Frame", {
-	Name = "Monitor",
-	Position = UDim2.new(0, screenLeft, 0, TOP),
-	Size = UDim2.new(1, -(screenLeft + 40), 1, -(TOP + 60)),
-	BackgroundColor3 = C.Steel,
-	BorderSizePixel = 0,
-}, main)
-corner(monitor, 6)
-neon(monitor, 2)
-local glass = new("Frame", { Name = "Screen", Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -28, 1, -28), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true }, monitor)
-corner(glass, 4)
-new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Screen, C.ScreenDark) }, glass)
-for i = 0, 150 do -- scanlines
-	new("Frame", { Size = UDim2.new(1, 0, 0, 1), Position = UDim2.fromOffset(0, i * 4), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.88, BorderSizePixel = 0 }, glass)
+---------------------------------------------------------------- right side: big picture on top, three boxes below
+local right = new("Frame", { Name = "Right", Position = UDim2.new(LEFT_W, 5, 0, 5), Size = UDim2.new(1 - LEFT_W, -5, 1, -5), BackgroundTransparency = 1 }, frame)
+local PIC_H = 0.64
+local picture = new("ImageLabel", { Name = "Picture", Size = UDim2.new(1, 0, PIC_H, 0), BackgroundColor3 = T.PanelHi, BorderSizePixel = 0, Image = T.HomeImage or "", ScaleType = Enum.ScaleType.Crop, ClipsDescendants = true }, right)
+if (T.HomeImage or "") == "" then
+	new("TextLabel", { Name = "Placeholder", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.12), Size = UDim2.new(1, 0, 0, 40), Font = T.Font, TextSize = 26, TextColor3 = T.Text, TextTransparency = 0.25, Text = "TEMPORARY IMAGE" }, picture)
 end
-new("TextLabel", { Name = "Status", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 18), Font = Enum.Font.Code, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(190, 195, 190), TextTransparency = 0.3, Text = "WARFRONT COMMAND // MONITOR 01 // STANDBY" }, glass)
--- corner brackets on the monitor
-for _, a in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
-	local br = new("Frame", { AnchorPoint = Vector2.new(a[1], a[2]), Position = UDim2.new(a[1], a[1] == 0 and -6 or 6, a[2], a[2] == 0 and -6 or 6), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1 }, monitor)
-	new("Frame", { AnchorPoint = Vector2.new(a[1], a[2]), Position = UDim2.fromScale(a[1], a[2]), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = C.NeonSoft, BorderSizePixel = 0 }, br)
-	new("Frame", { AnchorPoint = Vector2.new(a[1], a[2]), Position = UDim2.fromScale(a[1], a[2]), Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = C.NeonSoft, BorderSizePixel = 0 }, br)
+-- a soft dark fade at the bottom of the picture
+local fade = new("Frame", { Name = "Fade", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.35), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, picture)
+new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.45) }, fade)
+-- double horizontal line under the picture
+line({ Name = "SplitC", Position = UDim2.new(0, 0, PIC_H, 0), Size = UDim2.new(1, 0, 0, 1) }, right)
+line({ Name = "SplitD", Position = UDim2.new(0, 0, PIC_H, 4), Size = UDim2.new(1, 0, 0, 1) }, right)
+local row = new("Frame", { Name = "Boxes", Position = UDim2.new(0, 14, PIC_H, 20), Size = UDim2.new(1, -28, 1 - PIC_H, -34), BackgroundTransparency = 1 }, right)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+for i = 1, 3 do
+	local box = new("Frame", { Name = "Box" .. i, LayoutOrder = i, Size = UDim2.new(0.313, 0, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, BorderSizePixel = 0 }, row)
+	outline(box)
 end
 
 ---------------------------------------------------------------- open / close (admin test)
@@ -211,6 +153,7 @@ local function setOpen(open)
 		ContextActionService:UnbindAction(SINK)
 	end
 end
+
 
 
 ---------------------------------------------------------------- PLAY -> battlefield map screen (child module PlayScreen)

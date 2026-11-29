@@ -14,11 +14,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Items = require(ReplicatedStorage:WaitForChild("LobbyItemsConfig"))
 local player = Players.LocalPlayer
 
+local T = require(game:GetService("ReplicatedStorage"):WaitForChild("LobbyTheme"))
 local C = {
-	Steel = Color3.fromRGB(30, 34, 33), SteelHi = Color3.fromRGB(46, 51, 49), Slot = Color3.fromRGB(22, 25, 25),
-	SlotBox = Color3.fromRGB(40, 44, 44), SlotFull = Color3.fromRGB(56, 61, 60),
-	Neon = Color3.fromRGB(255, 40, 40), NeonSoft = Color3.fromRGB(255, 90, 90),
-	Text = Color3.fromRGB(236, 230, 226), Muted = Color3.fromRGB(140, 145, 140), Ok = Color3.fromRGB(110, 220, 120),
+	-- follows the lobby theme (LobbyTheme): charcoal, white lines, sand accent; type colours stay
+	Steel = T.Panel, SteelHi = T.PanelHi, Slot = T.Slot,
+	SlotBox = T.SlotBox, SlotFull = T.SlotFull,
+	Neon = T.Line, NeonSoft = T.Accent,
+	Text = T.Text, Muted = T.Muted, Ok = T.Ok,
 	Unit = Color3.fromRGB(90, 160, 220), Skill = Color3.fromRGB(240, 150, 60), Defense = Color3.fromRGB(150, 190, 110),
 }
 local KIND_COLOR = { Unit = C.Unit, Skill = C.Skill, Defense = C.Defense }
@@ -58,7 +60,7 @@ end
 -- hover highlight for every clickable box: a thick red glow fades in under the mouse, and the box's own
 -- border (mainStroke) turns the same red so the edge is one colour. A stroke's normal colour is kept in its
 -- "Base" attribute (refreshAll writes it), and is restored when the mouse leaves.
-local HOVER_RED = Color3.fromRGB(255, 40, 40)
+local HOVER_RED = T.Accent -- hover colour (name kept; it is the theme accent now)
 local function addHover(button, mainStroke)
 	local glow = new("UIStroke", { Name = "HoverGlow", Color = HOVER_RED, Thickness = 5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
 	button.MouseEnter:Connect(function()
@@ -133,7 +135,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	------------------------------------------------------------ START (does nothing yet)
 	local start = new("TextButton", { Name = "Start", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 0.52, -12), Size = UDim2.fromOffset(300, 74), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Text = "", AutoButtonColor = false }, root)
 	corner(start)
-	new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(210, 40, 30), Color3.fromRGB(140, 20, 16)) }, start)
+	new("UIGradient", { Color = ColorSequence.new(T.AccentA, T.AccentB) }, start)
 	local _, startGlow = neon(start, 2)
 	startGlow.Transparency = 0.7
 	hoverGlow(start, startGlow, 0.7)

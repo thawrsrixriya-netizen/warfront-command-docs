@@ -3,13 +3,17 @@
 The lobby is now a **2D screen inside the game place** (no separate 3D lobby place for now). It is the first thing a
 player sees on join, drawn over the match.
 
-## Look (owner's sketch, 2026-11-28)
-- Military-base wall: dark steel background, faint grid, red/black hazard bands top and bottom, vignette.
-- Every panel has a **red neon edge** (a sharp `UIStroke` + a wider soft glow stroke).
-- **Left column:** `PLAY`, `UNIT`, `SHOP`, `TRADE` (greyed, tag `SOON`). Under it two small square buttons:
-  **Settings** (gear icon) and **Leaderboard** (players icon).
-- **Centre:** a grey "monitor" screen with scanlines and red corner brackets; status text
-  `WARFRONT COMMAND // MONITOR 01 // STANDBY`. Content will be designed by the owner later.
+## Theme — `ReplicatedStorage.LobbyTheme` (2026-11-29)
+- "Field ops": charcoal panels, **thin white lines**, white bold text (Gotham Black), **sand/khaki accent** for
+  hover, selected items and the main buttons (START, NEXT). Red only for warnings. All lobby screens read their
+  colours from `LobbyTheme`; change a colour there and every screen follows.
+
+## Home page (owner's sketch, 2026-11-29)
+- One frame with white edges. **Left column** (steel with faint diagonal streaks): black buttons with white edges
+  `Play`, `Unit`, `Shop`, `Trade` (`SOON`); two small squares bottom-left: **Settings** and **Leaderboard**.
+  Hover: sand edge + text, press animation.
+- Double white line, then the **right side**: a big picture on top (`LobbyTheme.HomeImage`; empty = text
+  `TEMPORARY IMAGE`), a double line, and **three empty boxes** below (content later).
 
 ## PLAY screen (battlefield map) — `LobbyUI.PlayScreen` (child module) + `ReplicatedStorage.LobbyMapConfig`
 - PLAY opens a full-screen **country map** of the fictional country **Velmoria** (placeholder names): dark

@@ -6,6 +6,18 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v478) — SQUAD screen: clearer slot numbers
+- Slot numbers are solid sand badges with dark digits; empty "+" is bigger and sand; tab names (UNITS / SKILLS /
+  DEFENSE) are no longer outlined (their border stroke was drawing around the text).
+- **Impact:** none.
+
+## 2026-11-29 (v476) — New lobby home page + one lobby theme
+- Home page redrawn from the owner's sketch: left steel column with Play / Unit / Shop / Trade (SOON) and the two
+  small squares; right side a big picture (`LobbyTheme.HomeImage`, placeholder for now) above three empty boxes.
+- New `ReplicatedStorage.LobbyTheme`: charcoal + thin white lines + sand/khaki accent (no more red neon). The PLAY map
+  and SQUAD screens use it too (selected place, NEXT and START are sand now).
+- **Impact (friend):** none. UI that should match the lobby can read colours from `LobbyTheme`.
+
 ## 2026-11-29 (v473) — Buy sandbags in the SHOP and place them
 - SHOP → SANDBAGS → BUY ($100 placeholder): preview follows the mouse, hold Q / E to rotate, click to place.
   Click a sandbag wall to see its health; your own placed wall: X then X again removes it (no refund).

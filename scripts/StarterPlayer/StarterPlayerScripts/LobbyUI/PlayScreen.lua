@@ -9,17 +9,19 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Map = require(ReplicatedStorage:WaitForChild("LobbyMapConfig"))
 
+local T = require(game:GetService("ReplicatedStorage"):WaitForChild("LobbyTheme"))
 local C = {
 	SeaA = Color3.fromRGB(26, 36, 38), SeaB = Color3.fromRGB(16, 22, 24),
 	Land = Color3.fromRGB(58, 68, 62), LandEdge = Color3.fromRGB(128, 146, 136),
 	Relief = Color3.fromRGB(125, 135, 120), Contour = Color3.fromRGB(120, 132, 118),
 	River = Color3.fromRGB(70, 104, 116), Road = Color3.fromRGB(150, 150, 135),
 	Grid = Color3.fromRGB(140, 160, 150),
-	Steel = Color3.fromRGB(30, 34, 33), SteelHi = Color3.fromRGB(44, 49, 47),
-	Neon = Color3.fromRGB(255, 40, 40), NeonSoft = Color3.fromRGB(255, 90, 90),
-	Text = Color3.fromRGB(236, 230, 226), Muted = Color3.fromRGB(140, 145, 140),
-	Marker = Color3.fromRGB(205, 212, 205), Pick = Color3.fromRGB(255, 70, 50),
-	Ok = Color3.fromRGB(110, 220, 120),
+	-- UI parts follow the lobby theme (LobbyTheme): white lines, sand accent
+	Steel = T.Panel, SteelHi = T.PanelHi,
+	Neon = T.Line, NeonSoft = T.Accent,
+	Text = T.Text, Muted = T.Muted,
+	Marker = Color3.fromRGB(205, 212, 205), Pick = T.Accent,
+	Ok = T.Ok,
 }
 
 local function new(class, props, parent)
@@ -241,7 +243,7 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	local nextHint = new("TextLabel", { Name = "Hint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = C.Text, TextTransparency = 0.3, Text = "SELECT A BATTLEFIELD", ZIndex = 5 }, nextBtn)
 	local function setNext(enabled)
 		nextText.TextColor3 = enabled and C.Text or C.Muted
-		nextGrad.Color = enabled and ColorSequence.new(Color3.fromRGB(210, 40, 30), Color3.fromRGB(140, 20, 16)) or ColorSequence.new(Color3.fromRGB(60, 62, 60), Color3.fromRGB(40, 42, 40))
+		nextGrad.Color = enabled and ColorSequence.new(T.AccentA, T.AccentB) or ColorSequence.new(Color3.fromRGB(60, 62, 60), Color3.fromRGB(40, 42, 40))
 		nextLine.Transparency = enabled and 0 or 0.6
 		nextGlow.Transparency = enabled and 0.7 or 0.95
 		nextHint.Text = enabled and "" or (selected and "LOCKED - COMING SOON" or "SELECT A BATTLEFIELD")

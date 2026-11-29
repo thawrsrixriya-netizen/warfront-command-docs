@@ -9,7 +9,6 @@ local RS = game:GetService("ReplicatedStorage")
 local CS = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local C = require(RS.DefenseConfig).EnemyRifleman
-local SandbagName = require(RS.DefenseConfig).Sandbag.PartName
 local WarServer = script.Parent.WarServer
 local Damage = require(WarServer.Damage)
 local Vision = require(WarServer.VisionService)
@@ -61,7 +60,7 @@ local function clearLine(from, to, bot)
 		local hit = workspace:Raycast(from, to - from, params)
 		if not hit then return true end
 		-- see-through parts and sandbags do not block the line (sandbags use the cover rule instead)
-		if hit.Instance.Transparency >= 0.9 or hit.Instance.Name == SandbagName then
+		if hit.Instance.Transparency >= 0.9 or hit.Instance:GetAttribute("SandbagWall") then
 			table.insert(list, hit.Instance)
 		else
 			return false

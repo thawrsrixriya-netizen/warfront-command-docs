@@ -1,6 +1,6 @@
 -- ServerScriptService.WarServer.SandbagService  (ModuleScript, OWNER)
 -- Makes the map's sandbags (BaseParts named DefenseConfig.Sandbag.PartName) into walls with health.
--- Bags that touch each other form one wall. A wall shows a health bar once damaged and falls apart at 0.
+-- Bags that touch each other form one wall; each whole-wall mesh (DefenseConfig.Sandbag.MeshIds) is one wall too. A wall shows a health bar once damaged and falls apart at 0.
 -- Cover rule: a shot is blocked when its line passes a bag of a wall and the target is at most
 -- CoverDistance behind that bag. The bags themselves are low, so this rule replaces a height check.
 --   SandbagService.init()
@@ -80,18 +80,63 @@ function S.init()
 		for _, b in ipairs(list) do b:SetAttribute("SandbagWall", w.Id) end
 		makeMarker(w)
 	end
+	-- whole-wall meshes (DefenseConfig.Sandbag.MeshIds): each part is one wall
+	local meshIds = {}
+	for _, id in ipairs(C.MeshIds or {}) do meshIds[id] = true end
+	for _, d in ipairs(workspace:GetDescendants()) do
+		if d:IsA("MeshPart") and meshIds[tostring(d.MeshContent.Uri)] and not d:GetAttribute("SandbagWall") then
+			d.Anchored = true
+			local hp = C.MeshWallHealth or C.MinHealth
+			local w = { Id = #walls + 1, Bags = { d }, Mesh = d, Center = d.Position,
+				Radius = math.max(d.Size.X, d.Size.Z) / 2 + 1,
+				Top = d.Position + Vector3.new(0, d.Size.Y / 2, 0), Health = hp, Max = hp }
+			table.insert(walls, w)
+			d:SetAttribute("SandbagWall", w.Id)
+			makeMarker(w)
+		end
+	end
 end
 
 function S.walls() return walls end
+
+-- Where the shot line (XZ) first enters a whole-wall mesh, as 0..1 along the line; nil = misses it.
+local function meshEntry(part, from, to)
+	local a = part.CFrame:PointToObjectSpace(from)
+	local d = part.CFrame:PointToObjectSpace(to) - a
+	local tmin, tmax = 0, 1
+	for _, ax in ipairs({ "X", "Z" }) do
+		local h = part.Size[ax] / 2 + 0.2
+		local o, dd = a[ax], d[ax]
+		if math.abs(dd) < 1e-6 then
+			if math.abs(o) > h then return nil end
+		else
+			local t1, t2 = (-h - o) / dd, (h - o) / dd
+			if t1 > t2 then t1, t2 = t2, t1 end
+			tmin, tmax = math.max(tmin, t1), math.min(tmax, t2)
+			if tmin > tmax then return nil end
+		end
+	end
+	if tmin <= 0 then return nil end -- the shooter stands at the wall: it shoots over it
+	return tmin
+end
 
 function S.coverBetween(from, to)
 	local s = flat(to - from)
 	local L2 = s:Dot(s)
 	if L2 < 1 then return nil end
 	local L = math.sqrt(L2)
-	local best, bestT, bestBag = nil, -1, nil
+	local best, bestT, bestPoint = nil, -1, nil
 	for _, w in ipairs(walls) do
-		if not w.Broken then
+		if not w.Broken and w.Mesh then
+			local part = w.Mesh
+			if part.Parent and math.abs(part.Position.Y - to.Y) <= C.CoverHeight then
+				local t = meshEntry(part, from, to)
+				if t and t > bestT and (1 - t) * L <= C.CoverDistance + math.min(part.Size.X, part.Size.Z) then
+					local p = from:Lerp(to, t)
+					best, bestT, bestPoint = w, t, Vector3.new(p.X, part.Position.Y, p.Z)
+				end
+			end
+		elseif not w.Broken then
 			local rc = flat(w.Center - from)
 			local tc = math.clamp(rc:Dot(s) / L2, 0, 1)
 			if (rc - s * tc).Magnitude <= w.Radius + C.BagHitRadius and (1 - tc) * L <= C.CoverDistance + w.Radius then
@@ -104,7 +149,7 @@ function S.coverBetween(from, to)
 							if behind <= C.CoverDistance and behind >= 0.2
 								and (rel - s * t).Magnitude <= C.BagHitRadius
 								and math.abs(b.Position.Y - to.Y) <= C.CoverHeight then
-								best, bestT, bestBag = w, t, b
+								best, bestT, bestPoint = w, t, b.Position
 							end
 						end
 					end
@@ -112,7 +157,7 @@ function S.coverBetween(from, to)
 			end
 		end
 	end
-	if best then return best, bestBag.Position end
+	if best then return best, bestPoint end
 	return nil
 end
 

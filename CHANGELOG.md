@@ -6,6 +6,11 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-11-29 (v469) — Curved sandbag walls count too
+- The 15 curved sandbag-wall meshes (mesh `rbxassetid://9902447754`, parts named `MeshPart`) are now sandbag walls
+  (300 health each, anchored at start). Before, they were ignored and blocked the bot's sight completely.
+- **Impact (friend):** new sandbag props made of one mesh: tell the owner the mesh id (`DefenseConfig.Sandbag.MeshIds`).
+
 ## 2026-11-29 (v466) — Test bot can be made invincible
 - Attribute `Invincible = true` on an enemy model makes `Damage.apply` ignore it. `Workspace.EnemyRifleman` has it on, so
   our soldiers cannot kill it before it shoots. Untick the attribute to make it killable again.

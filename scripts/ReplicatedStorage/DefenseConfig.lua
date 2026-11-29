@@ -10,6 +10,9 @@ return {
 		BagHitRadius = 0.9,     -- how close the shot line must pass a bag to count as blocked
 		CoverHeight = 4,        -- bag and unit must be at about the same height (studs)
 		BreakCleanup = 4,       -- seconds the broken bags lie on the ground before they vanish
+		-- Whole-wall sandbag meshes (one part = one wall), e.g. the curved walls placed in the map
+		MeshIds = { "rbxassetid://9902447754" },
+		MeshWallHealth = 300,
 	},
 	EnemyRifleman = {
 		Tag = "EnemyShooter",   -- CollectionService tag on the bot model (copy the model to add more)

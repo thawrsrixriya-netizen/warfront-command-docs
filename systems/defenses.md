@@ -5,7 +5,10 @@ Defenses belong to the owner since 2026-11-29 (see RULES.md §1). Numbers: `Repl
 ## Sandbag walls — `WarServer.SandbagService` (started by `ServerScriptService.DefenseServer`)
 - Uses the sandbags that are **already in the map**: every BasePart named `Sandbag` in Workspace (the friend's
   props, 333 bags). Nothing in the map was moved or renamed.
-- At server start, bags that touch (closer than `LinkDistance` 1.6) form **one wall** (30 walls today).
+- At server start, bags that touch (closer than `LinkDistance` 1.6) form **one wall** (30 walls).
+- **Curved whole-wall meshes** (one MeshPart = a whole curved sandbag wall, mesh ids in `MeshIds`, 15 in the map,
+  named `MeshPart` at the top of Workspace) are one wall each, health `MeshWallHealth` (300). They are anchored at start.
+  To add another sandbag mesh model, add its mesh id to `DefenseConfig.Sandbag.MeshIds`.
   Each bag gets the attribute `SandbagWall = <id>`.
 - Wall health = bags × `HealthPerBag` (20), at least `MinHealth` (100). A 21-bag wall has 420.
 - `Workspace.Defenses.SandbagWall<id>` is an invisible marker above each wall, with attributes `Health`,
@@ -13,7 +16,8 @@ Defenses belong to the owner since 2026-11-29 (see RULES.md §1). Numbers: `Repl
 - At 0 health the wall falls apart: the bags drop (unanchored) and vanish after `BreakCleanup` seconds.
 - **Cover rule (no trench-style hiding):** a shot is blocked when its line passes a bag and the target stands at most
   `CoverDistance` (8 studs) behind that bag. The blocked bullet hits the wall and lowers its health instead.
-  Standing behind the wall is enough; no crouching or special cover move.
+  Standing behind the wall is enough; no crouching or special cover move. Sandbag walls never block the bot's line of
+  sight (it sees over them and shoots the wall).
 - API for other enemy weapons: `SandbagService.coverBetween(fromPos, targetPos) -> wall, hitPos | nil`,
   `SandbagService.damage(wall, amount)`, event `SandbagService.Broken(wallId)`.
 - Our own bombs / skills do **not** damage sandbags (not decided yet).

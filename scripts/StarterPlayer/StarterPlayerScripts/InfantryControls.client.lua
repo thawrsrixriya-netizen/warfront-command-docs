@@ -406,7 +406,7 @@ UIS.InputBegan:Connect(function(input,processed)
   InputMode.blockClicks(.3)
   local tank=result and result.Instance
   while tank and tank~=workspace and not tank:GetAttribute("CommandTank") do tank=tank.Parent end
-  if tank and tank~=workspace and tank:GetAttribute("OwnerUserId")==player.UserId and (action=="Escort" or tank:GetAttribute("VehicleType")~="T72") then
+  if tank and tank~=workspace and tank:GetAttribute("OwnerUserId")==player.UserId and (action=="Escort" or tank:GetAttribute("VehicleType")==nil) then
    for _,m in selected do if m.Parent then Transport:FireServer(action=="Escort" and "Escort" or "Board",m,tank) end end
    action=nil clearPreview() hint.Visible=false
   else
@@ -504,7 +504,7 @@ RunService.RenderStepped:Connect(function(dt)
   local target=result and result.Instance
   while target and target~=workspace do
    if target:IsA("Model") and target:GetAttribute("CommandTank") then
-    if target:GetAttribute("OwnerUserId")==player.UserId and (action=="Escort" or target:GetAttribute("VehicleType")~="T72") then hoveredTank=target end -- infantry cannot ride the T-72
+    if target:GetAttribute("OwnerUserId")==player.UserId and (action=="Escort" or target:GetAttribute("VehicleType")==nil) then hoveredTank=target end -- only the BMP carries infantry (not T-72 / BM-21)
     break
    end
    target=target.Parent
@@ -531,7 +531,7 @@ RunService.RenderStepped:Connect(function(dt)
   local soldier=selected[1]
   local hasBMP=false
   local vehicles=workspace:FindFirstChild("CommandTanks")
-  if vehicles then for _,tank in vehicles:GetChildren() do if tank:GetAttribute("OwnerUserId")==player.UserId and tank:GetAttribute("CommandTank") and tank:GetAttribute("VehicleType")~="T72" then hasBMP=true break end end end
+  if vehicles then for _,tank in vehicles:GetChildren() do if tank:GetAttribute("OwnerUserId")==player.UserId and tank:GetAttribute("CommandTank") and tank:GetAttribute("VehicleType")==nil then hasBMP=true break end end end
   local routes=workspace:FindFirstChild("InfantryTrenchRoutes")
   local hasTrench=routes and #routes:GetChildren()>0
   boardButton.Visible=(hasBMP or hasTrench) and not soldier:GetAttribute("Embarked")

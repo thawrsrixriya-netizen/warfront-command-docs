@@ -6,6 +6,12 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-01 (v557) — Only the BMP carries infantry
+- The BM-21 is no longer a transport either: `InfantryTransport.board` refuses any vehicle with a `VehicleType`
+  (T-72, BM-21) — message "Only the BMP can carry infantry". `InfantryControls` Enter/G only targets BMPs.
+  Tested: board BM-21 refused, board BMP works. Escort unchanged.
+- **Impact (friend):** a new vehicle with a `VehicleType` carries nobody unless the owner changes this check.
+
 ## 2026-12-01 (v556) — Separate vehicle limits; infantry cannot ride the T-72
 - **Limits:** BMP, T-72 and BM-21 each have their own limit (3 each). Before, placing one vehicle raised every
   vehicle slot's count (e.g. T-72 1/3 also showed BMP 1/3). Server `TankCommands.spawnTank` counts by `VehicleType`

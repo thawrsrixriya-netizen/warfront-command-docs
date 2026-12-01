@@ -258,7 +258,7 @@ function M.unload(player,tank,forced)
 end
 function M.board(player,model,tank)
  if not valid(player,tank) then message(player,"Choose your own BMP") return end
- if tank:GetAttribute("VehicleType")=="T72" then message(player,"Infantry cannot ride the T-72") return end -- owner 2026-12-01
+ if tank:GetAttribute("VehicleType")~=nil then message(player,"Only the BMP can carry infantry") return end -- owner 2026-12-01: T-72 / BM-21 carry nobody
  if unloading[tank] then message(player,"Wait for disembarking to finish") return end
  local leader=typeof(model)=="Instance" and units[model]
  if not leader or leader.Owner~=player or leader.Embarked then return end

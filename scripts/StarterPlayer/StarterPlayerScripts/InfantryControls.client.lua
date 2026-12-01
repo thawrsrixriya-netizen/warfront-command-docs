@@ -1,4 +1,3 @@
--- StarterPlayer.StarterPlayerScripts.InfantryControls  (LocalScript)
 -- Infantry UI shares InputMode/Aim with tank controls.
 local Players=game:GetService("Players")
 local RS=game.ReplicatedStorage
@@ -195,14 +194,12 @@ local function beginBoard()
  message(selectedInTrench() and "Click ground outside the trench to leave | BMP to board | G / X cancel" or "Click your BMP to board, or a white trench route to take cover | G / X cancel")
 end
 boardButton.Activated:Connect(beginBoard)
-local escortButton=Instance.new("TextButton")
-escortButton.Name="Escort" escortButton.Text="Escort BMP" escortButton.LayoutOrder=80 escortButton.Parent=menu
-escortButton.Activated:Connect(function()
+local function beginEscort()
  InputMode.blockClicks(.25)
  clearPreview()
  if action=="Escort" then action=nil hint.Visible=false return end
- action="Escort" message("Click your BMP to escort | X cancel")
-end)
+ action="Escort" message("Click your BMP to escort | V / X cancel")
+end
 
 local formationPanel=Instance.new("Frame") formationPanel.Name="FormationPanel"
 formationPanel.AnchorPoint=Vector2.new(.5,1) formationPanel.Position=UDim2.new(.5,0,1,-298)
@@ -383,7 +380,8 @@ UIS.InputBegan:Connect(function(input,processed)
  local mode=InputMode.get()
  if mode==PLACE and input.KeyCode==Enum.KeyCode.X then InputMode.blockClicks(.25) InputMode.exit(PLACE) return end
  if mode==CONTROL and selected[1] then
-  if input.KeyCode==Enum.KeyCode.C then toggleWatch() return
+  if input.KeyCode==Enum.KeyCode.V then beginEscort() return
+  elseif input.KeyCode==Enum.KeyCode.C then toggleWatch() return
   elseif input.KeyCode==Enum.KeyCode.Z then beginMove() return
   elseif input.KeyCode==Enum.KeyCode.F then beginFire() return
   elseif input.KeyCode==Enum.KeyCode.T then toggleProne() return
@@ -408,7 +406,7 @@ UIS.InputBegan:Connect(function(input,processed)
   InputMode.blockClicks(.3)
   local tank=result and result.Instance
   while tank and tank~=workspace and not tank:GetAttribute("CommandTank") do tank=tank.Parent end
-  if tank and tank~=workspace and tank:GetAttribute("OwnerUserId")==player.UserId then
+  if tank and tank~=workspace and tank:GetAttribute("OwnerUserId")==player.UserId and (action=="Escort" or tank:GetAttribute("VehicleType")~="T72") then
    for _,m in selected do if m.Parent then Transport:FireServer(action=="Escort" and "Escort" or "Board",m,tank) end end
    action=nil clearPreview() hint.Visible=false
   else
@@ -506,7 +504,7 @@ RunService.RenderStepped:Connect(function(dt)
   local target=result and result.Instance
   while target and target~=workspace do
    if target:IsA("Model") and target:GetAttribute("CommandTank") then
-    if target:GetAttribute("OwnerUserId")==player.UserId then hoveredTank=target end
+    if target:GetAttribute("OwnerUserId")==player.UserId and (action=="Escort" or target:GetAttribute("VehicleType")~="T72") then hoveredTank=target end -- infantry cannot ride the T-72
     break
    end
    target=target.Parent
@@ -533,7 +531,7 @@ RunService.RenderStepped:Connect(function(dt)
   local soldier=selected[1]
   local hasBMP=false
   local vehicles=workspace:FindFirstChild("CommandTanks")
-  if vehicles then for _,tank in vehicles:GetChildren() do if tank:GetAttribute("OwnerUserId")==player.UserId and tank:GetAttribute("CommandTank") then hasBMP=true break end end end
+  if vehicles then for _,tank in vehicles:GetChildren() do if tank:GetAttribute("OwnerUserId")==player.UserId and tank:GetAttribute("CommandTank") and tank:GetAttribute("VehicleType")~="T72" then hasBMP=true break end end end
   local routes=workspace:FindFirstChild("InfantryTrenchRoutes")
   local hasTrench=routes and #routes:GetChildren()>0
   boardButton.Visible=(hasBMP or hasTrench) and not soldier:GetAttribute("Embarked")
@@ -544,3 +542,10 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 require(RS.WarClient.UnitUI).adopt(menu,hint,"Infantry",ammo)
+local escortButton=boardButton:Clone()
+escortButton.Name="Escort"
+escortButton.Text="V  Escort"
+escortButton.LayoutOrder=boardButton.LayoutOrder+1
+escortButton.Visible=true
+escortButton.Activated:Connect(beginEscort)
+escortButton.Parent=menu

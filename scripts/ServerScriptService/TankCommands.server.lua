@@ -771,15 +771,24 @@ local function spawnTank(player, point, yaw, isT72, movementOnly)
 	end
 	-- [SHARED:Economy] END
 	local owned = ownedTanks(player)
+	-- each vehicle type has its own limit (BMP / T-72 / BM-21: C.MaxPerPlayer each); TankSlot stays unique per player
+	local kind = movementOnly and "BM21" or isT72 and "T72" or "BMP"
+	local sameKind = 0
+	for _, m in pairs(owned) do
+		if (m:GetAttribute("VehicleType") or "BMP") == kind then sameKind += 1 end
+	end
 	local slot
-	for i = 1, C.MaxPerPlayer do
-		if not owned[i] then
-			slot = i
-			break
+	if sameKind < C.MaxPerPlayer then
+		for i = 1, C.MaxPerPlayer * 3 do
+			if not owned[i] then
+				slot = i
+				break
+			end
 		end
 	end
 	if not slot then
-		message(player, string.format("Tank limit reached (%d/%d)", C.MaxPerPlayer, C.MaxPerPlayer))
+		local label = kind == "T72" and "T-72" or kind == "BM21" and "BM-21" or "BMP"
+		message(player, string.format("%s limit reached (%d/%d)", label, C.MaxPerPlayer, C.MaxPerPlayer))
 		return
 	end
 	local model = geo.Template:Clone()

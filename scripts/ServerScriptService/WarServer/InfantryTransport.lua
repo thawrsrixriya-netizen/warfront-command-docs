@@ -1,4 +1,3 @@
--- ServerScriptService.WarServer.InfantryTransport  (ModuleScript)
 local RunService=game:GetService("RunService")
 local RS=game.ReplicatedStorage
 local Natural=require(script.Parent.InfantryNaturalMovement)
@@ -65,6 +64,8 @@ local function enter(st,tank)
 end
 function M.cancel(st)
  st.EscortTank=nil st.Model:SetAttribute("Escorting",false)
+ st.EscortDirect=nil st.EscortSpeed=nil st.EscortSmoothedGoal=nil st.EscortSlotVelocity=nil
+ st.EscortBlockedUntil=nil st.EscortProgressAt=nil st.EscortProgressPos=nil
  local tank=st.Boarding st.Boarding=nil st.BoardGoal=nil st.BoardAnim=nil st.BoardDoor=nil
  if tank and doorOwner[tank]==st.Model then doorOwner[tank]=nil end
  st.Model:SetAttribute("BoardingClimb",false)
@@ -257,6 +258,7 @@ function M.unload(player,tank,forced)
 end
 function M.board(player,model,tank)
  if not valid(player,tank) then message(player,"Choose your own BMP") return end
+ if tank:GetAttribute("VehicleType")=="T72" then message(player,"Infantry cannot ride the T-72") return end -- owner 2026-12-01
  if unloading[tank] then message(player,"Wait for disembarking to finish") return end
  local leader=typeof(model)=="Instance" and units[model]
  if not leader or leader.Owner~=player or leader.Embarked then return end
@@ -300,33 +302,78 @@ function M.escort(player,model,tank)
   st.Model:SetAttribute("CommandStopped",false) st.Model:SetAttribute("Escorting",true)
  end
 end
-local function escortStep(st)
+local function escortStep(st,dt)
  local tank=st.EscortTank if not tank then return end
  if not valid(st.Owner,tank) or st.CommandStopped then M.cancel(st) return end
  local config=require(RS.InfantryConfig)
- local goal=frame(tank)*(st.EscortOffset or Vector3.new(0,0,config.SquadSpreadRadius))
+ local rawGoal=frame(tank)*(st.EscortOffset or Vector3.new(0,0,config.SquadSpreadRadius))
+ local previous=st.EscortSmoothedGoal or rawGoal
+ local goal=previous:Lerp(rawGoal,1-math.exp(-dt/.16))
+ st.EscortSmoothedGoal=goal
+ local shift=goal-previous
+ local velocity=Vector3.new(shift.X,0,shift.Z)/dt
+ velocity=(st.EscortSlotVelocity or Vector3.zero):Lerp(velocity,1-math.exp(-dt/.2))
+ st.EscortSlotVelocity=velocity
+ local movingSlot=velocity.Magnitude>.35
+ -- Aim ahead of a moving slot so reaching its current position does not interrupt the stride.
+ local lead=velocity*.35
+ if lead.Magnitude>3 then lead=lead.Unit*3 end
+ local followGoal=goal+(movingSlot and lead or Vector3.zero)
+ local delta=followGoal-st.Pos
+ local gap=Vector3.new(delta.X,0,delta.Z)
  local d=Vector3.new(goal.X-st.Pos.X,0,goal.Z-st.Pos.Z).Magnitude
  local now=os.clock()
- if st.EscortPauseUntil and now<st.EscortPauseUntil then return end
+ if st.EscortPauseUntil and now<st.EscortPauseUntil and not movingSlot then return end
  if st.EscortPauseUntil then st.EscortPauseUntil=nil st.EscortGoal=nil end
  -- Most soldiers fire on the move; an occasional short pause never diverts them into a trench.
- if st.FireTarget and now>=(st.EscortNextPause or 0) then
+ if not movingSlot and st.FireTarget and now>=(st.EscortNextPause or 0) then
   st.EscortNextPause=now+config.ReloadTime+config.SemiPauseMax
   if d<config.SquadMinSpacing*2 and escortRandom:NextNumber()<.1 then
    st.EscortPauseUntil=now+escortRandom:NextNumber(config.SemiShotMin,config.SemiShotMax)
-   Navigation.cancel(st) st.Path=nil st.Planning=false st.Model:SetAttribute("Moving",false)
+   Navigation.cancel(st) st.Version+=1 st.Path=nil st.Planning=false
+   st.EscortDirect=nil st.EscortSpeed=nil st.Model:SetAttribute("Moving",false)
    return
   end
  end
- if now<(st.EscortNext or 0) then return end st.EscortNext=now+.5
- local movedGoal=not st.EscortGoal or (goal-st.EscortGoal).Magnitude>config.SoldierMinDistance
+ -- Track the moving slot directly nearby. The normal movement step still checks floor and collisions.
+ if st.EscortDirect and st.Path and d>.5 and now>=(st.DepartAt or 0) then
+  local previousGap=goal-(st.EscortProgressPos or st.Pos)
+  if d<Vector3.new(previousGap.X,0,previousGap.Z).Magnitude-.5 then
+   st.EscortProgressPos=st.Pos st.EscortProgressAt=now
+  elseif now-(st.EscortProgressAt or now)>1.1 and (st.WaitSince or d>6) then
+   st.EscortBlockedUntil=now+2.5
+  end
+ end
+ local directRange=st.EscortDirect and 36 or 28
+ if d<=directRange and now>=(st.EscortBlockedUntil or 0) and not st.TrenchExit then
+  if not st.EscortDirect then
+   require(script.Parent.InfantryTrenchCover).clear(st)
+   Navigation.cancel(st) st.Version+=1 st.Planning=false st.WaitSince=nil st.IdleTarget=nil
+   st.EscortDirect=true st.EscortProgressAt=now st.EscortProgressPos=st.Pos
+  end
+  local stopDistance=movingSlot and .25 or (st.Path and .45 or .85)
+  if gap.Magnitude<=stopDistance then
+   st.Path=nil st.EscortSpeed=nil st.WaitSince=nil
+   st.EscortProgressAt=now st.EscortProgressPos=st.Pos
+  else
+   if st.Path then st.Path[1]=followGoal else st.Path={followGoal} end
+   local forwardSpeed=math.max(0,velocity:Dot(gap.Unit))
+   local correction=math.max(0,gap.Magnitude-lead.Magnitude)*1.8
+   st.EscortSpeed=math.clamp(forwardSpeed+correction,.8,config.RunSpeed)
+  end
+  return
+ end
+ if st.EscortDirect then
+  st.EscortDirect=nil st.EscortSpeed=nil st.Path=nil st.EscortNext=0 st.EscortGoal=nil
+ end
+ if now<(st.EscortNext or 0) then return end st.EscortNext=now+1.2
+ local movedGoal=not st.EscortGoal or (goal-st.EscortGoal).Magnitude>math.max(5,config.SoldierMinDistance*2)
  if d>config.SoldierMinDistance and (movedGoal or not st.Path and not st.Planning) then
-  require(script.Parent.InfantryTrenchCover).clear(st)
   moveMember(st.Owner,"Move",goal,st.Model) st.EscortGoal=goal
  end
 end
-function M.step(st)
- escortStep(st)
+function M.step(st,dt)
+ if st.EscortTank then escortStep(st,dt) end
 
  if st.Disembarking then return true end
  if st.Embarked then

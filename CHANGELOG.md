@@ -6,6 +6,17 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-01 (v556) — Separate vehicle limits; infantry cannot ride the T-72
+- **Limits:** BMP, T-72 and BM-21 each have their own limit (3 each). Before, placing one vehicle raised every
+  vehicle slot's count (e.g. T-72 1/3 also showed BMP 1/3). Server `TankCommands.spawnTank` counts by `VehicleType`
+  (nil = BMP) and gives the first free `TankSlot` 1–9; client `TankControls.countTanks(kind)` per hotbar slot;
+  box-select loops over all owned vehicles. Tested: T-72 3/3 → 4th refused ("T-72 limit reached"), BMP still placeable.
+- **T-72 is not a transport:** `InfantryTransport.board` refuses the T-72 (server); `InfantryControls` Enter/G no
+  longer highlights or targets it and does not count it as a BMP. BMP boarding unchanged (tested). Escort unchanged.
+- **Impact (friend):** small edits in your `TankCommands`, `TankControls`, `InfantryControls`, `InfantryTransport`
+  (backup: `ServerStorage.BeforeVehicleLimitsAndT72Boarding`). `TankSlot` can now be 4–9; don't assume 1–3. The BM-21
+  can still carry infantry — tell the owner if it should not.
+
 ## 2026-11-29 (v515) — T-72 shots start at the real muzzles
 - New Attachments in `ServerStorage.CommandT72Template`: `RoofMGMuzzle` (roof MG barrel tip), `CoaxMuzzle` (coaxial
   MG tip); `CommandMuzzle` got a `BMPMuzzleSmoke` copy. `T72Systems` fires the MGs from these points and sends

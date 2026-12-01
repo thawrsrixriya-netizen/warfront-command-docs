@@ -37,10 +37,13 @@ local function myTanks()
 	return list
 end
 
-local function countTanks()
+-- kind = "BMP" | "T72" | "BM21" (each type has its own limit); nil = all vehicles
+local function countTanks(kind)
 	local n = 0
-	for _ in pairs(myTanks()) do
-		n += 1
+	for _, m in pairs(myTanks()) do
+		if not kind or (m:GetAttribute("VehicleType") or "BMP") == kind then
+			n += 1
+		end
 	end
 	return n
 end
@@ -401,8 +404,9 @@ local function enterPlacement(isT72, isBM21)
 		showMessage("Tank model is missing")
 		return
 	end
-	if countTanks() >= C.MaxPerPlayer then
-		showMessage(string.format("Tank limit reached (%d/%d)", C.MaxPerPlayer, C.MaxPerPlayer))
+	local kind = isBM21 and "BM21" or isT72 and "T72" or "BMP"
+	if countTanks(kind) >= C.MaxPerPlayer then
+		showMessage(string.format("%s limit reached (%d/%d)", isBM21 and "BM-21" or isT72 and "T-72" or "BMP", C.MaxPerPlayer, C.MaxPerPlayer))
 		return
 	end
 	if InputMode.get() == PLACE then InputMode.exit(PLACE) end
@@ -460,7 +464,7 @@ require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("UnitSlots")).r
 	IsActive = function() return InputMode.get() == PLACE and not placeT72 and not placeBM21 end,
 	Call = enterPlacement,
 	Count = function()
-		return countTanks(), C.MaxPerPlayer
+		return countTanks("BMP"), C.MaxPerPlayer
 	end,
 	BuildIcon = buildSlotIcon,
 	Hint = "Q / E to rotate, click the ground to place the tank",
@@ -499,7 +503,7 @@ require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("UnitSlots")).r
 	IsActive = function() return InputMode.get() == PLACE and placeT72 end,
 	Call = function() enterPlacement(true) end,
 	Count = function()
-		return countTanks(), C.MaxPerPlayer
+		return countTanks("T72"), C.MaxPerPlayer
 	end,
 	BuildIcon = buildT72Icon,
 	Hint = "Q / E to rotate, click the ground to place the T-72",
@@ -511,7 +515,7 @@ require(Client.UnitSlots).register(4, {
 	Mode = PLACE,
 	IsActive = function() return InputMode.get() == PLACE and placeBM21 end,
 	Call = function() enterPlacement(false, true) end,
-	Count = function() return countTanks(), C.MaxPerPlayer end,
+	Count = function() return countTanks("BM21"), C.MaxPerPlayer end,
 	BuildIcon = function(viewport) return buildT72Icon(viewport, "BM21PlacementVisual") end,
 	Hint = "Q / E to rotate, click the ground to place the BM-21",
 })
@@ -644,8 +648,7 @@ local function tanksInBox(lo, hi)
 	local cam = workspace.CurrentCamera
 	local list = {}
 	local owned = myTanks()
-	for slot = 1, C.MaxPerPlayer do
-		local m = owned[slot]
+	for _, m in pairs(owned) do -- TankSlot can go above 3 now (separate BMP / T-72 / BM-21 limits)
 		if m then
 			local sp, onScreen = cam:WorldToViewportPoint(chassisCenter(m))
 			if onScreen and sp.Z > 0 and sp.X >= lo.X and sp.X <= hi.X and sp.Y >= lo.Y and sp.Y <= hi.Y then

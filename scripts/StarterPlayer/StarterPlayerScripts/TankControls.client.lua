@@ -511,6 +511,7 @@ require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("UnitSlots")).r
 -- [SHARED:UnitSlots] END
 require(Client.UnitSlots).register(4, {
 	Name = "BM-21",
+	Economy = "BM21", -- EconomyConfig.Units key (cost / cooldown); owner 2026-12-01
 	LoadoutId = "BM21", -- lobby card Id (LobbyItemsConfig); owner added 2026-11-29
 	Mode = PLACE,
 	IsActive = function() return InputMode.get() == PLACE and placeBM21 end,

@@ -1,4 +1,3 @@
--- ReplicatedStorage.EconomyConfig  (ModuleScript)
 -- EconomyConfig (shared): in-match money, points, prices and cooldowns. Owner: game owner.
 -- Draft numbers from the direction doc; change them here, no code changes needed.
 return {
@@ -18,6 +17,7 @@ return {
 		BMP = { Label = "BMP", Cost = 250, Cooldown = 5 },
 		Infantry = { Label = "Infantry squad", Cost = 100, Cooldown = 5 },
 		MBT = { Label = "MBT", Cost = 500, Cooldown = 5 },
+		BM21 = { Label = "BM-21", Cost = 400, Cooldown = 5 }, -- PLACEHOLDER price (owner 2026-12-01)
 	},
 
 	-- skills (key = SkillActions id); cooldown starts when the skill has ended

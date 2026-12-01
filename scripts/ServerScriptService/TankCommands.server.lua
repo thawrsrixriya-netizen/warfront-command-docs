@@ -19,6 +19,7 @@ local T72 = require(ServerScriptService.WarServer.T72Systems)
 local Vision = require(ServerScriptService.WarServer.VisionService)
 local BM21Vision = require(ReplicatedStorage.VisionConfig).Profiles.BM21
 local T72Config = require(ReplicatedStorage.T72Config)
+local BM21Rockets = require(ServerScriptService.WarServer.BM21Rockets) -- owner: BM-21 rocket fire
 local TrenchSupport = require(ServerScriptService.WarServer.TankTrenchSupport)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -698,7 +699,7 @@ local function stepTank(st, dt)
   st.Aligned = st.Aligned and math.abs(elevation-st.GunPitch)<=math.rad(C.GunElevationTolerance)
  end
  if st.MovementOnly then
-  local desired = st.WatchYaw and U.wrapAngle(st.WatchYaw - st.Yaw) or st.TurretYaw
+  local desired = (st.BM21AimYaw and U.wrapAngle(st.BM21AimYaw - st.Yaw)) or (st.WatchYaw and U.wrapAngle(st.WatchYaw - st.Yaw)) or st.TurretYaw -- rocket target first
   local step = math.rad(BM21Vision.Launcher.TurnSpeed) * dt
   local delta = U.wrapAngle(desired - st.TurretYaw)
   st.TurretYaw = U.wrapAngle(st.TurretYaw + math.clamp(delta, -step, step))
@@ -712,6 +713,7 @@ RunService.Heartbeat:Connect(function(dt)
 			if not st.IsT72 and not st.MovementOnly then BMPVision.update(st, fireSequence, stopFire, hullCentre) end
 			stepTank(st, math.min(dt, 0.1))
 			if st.IsT72 then T72.update(st, hullCentre(st), os.clock()) end
+			if st.MovementOnly then BM21Rockets.update(st, hullCentre(st), os.clock()) end
 		else
 			tanks[model] = nil
 			Trees.forget(model)
@@ -766,7 +768,7 @@ local function spawnTank(player, point, yaw, isT72, movementOnly)
 		return
 	end
 	-- [SHARED:Economy] BEGIN  (owner's money system, see doc "To ChatGPT" rule 2.4; do not change or remove)
-	if not movementOnly and not Economy.canSummon(player, isT72 and "MBT" or "BMP") then
+	if not Economy.canSummon(player, movementOnly and "BM21" or isT72 and "MBT" or "BMP") then
 		return
 	end
 	-- [SHARED:Economy] END
@@ -862,6 +864,7 @@ local function spawnTank(player, point, yaw, isT72, movementOnly)
 			end,
 			GetEye = function() return hullCentre(st) + Vector3.new(0, BM21Vision.EyeHeight, 0) end,
 		})
+		BM21Rockets.register(st)
 	elseif isT72 then
 		T72.register(st, hullCentre)
 	else
@@ -869,7 +872,7 @@ local function spawnTank(player, point, yaw, isT72, movementOnly)
 	end
 	TankCommand:FireClient(player, "Spawned", model, slot)
 	-- [SHARED:Economy] BEGIN  (owner's money system, see doc "To ChatGPT" rule 2.4; do not change or remove)
-	if not movementOnly then Economy.chargeSummon(player, isT72 and "MBT" or "BMP") end
+	Economy.chargeSummon(player, movementOnly and "BM21" or isT72 and "MBT" or "BMP")
 	-- [SHARED:Economy] END
 end
 

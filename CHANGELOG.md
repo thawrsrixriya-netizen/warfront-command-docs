@@ -6,6 +6,17 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-01 (v559) — BM-21 rocket artillery
+- New automatic rocket fire for the BM-21 (`WarServer.BM21Rockets`, `ReplicatedStorage.BM21Config`): range 500,
+  30-stud blast, 75 dmg/rocket, 0.75 s, 40 rockets then 400 s reload, must stand still 10 s, aims at the biggest
+  visible enemy group, turns first, 75% land 0–50 studs off, flight 1–6 s by distance. See systems/bm21.md.
+- Launcher sight 300 → **200** (`VisionConfig.Profiles.BM21.Launcher.VisionRange`).
+- BM-21 now costs **$400, cooldown 5 s** (`EconomyConfig.Units.BM21`; `TankCommands` charges it, hotbar def got
+  `Economy = "BM21"`).
+- `CombatFXClient`: new `[SHARED:BM21Rocket]` block + "Rocket" event (arc, smoke trail, blast ring).
+- **Impact (friend):** small additions in your `TankCommands` (require, register, update, launcher aim) and
+  `TankControls` (Economy key). Backup: `ServerStorage.BeforeBM21Rockets`. Rocket sounds are yours to add.
+
 ## 2026-12-01 (v558) — Hotbar: "TANK" renamed "BMP 2"
 - The BMP hotbar slot name in `TankControls` (`[SHARED:UnitSlots]` block) is now `BMP 2`.
 - **Impact:** none.

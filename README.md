@@ -45,6 +45,7 @@ systems/           one page per system: files, how to use it, what not to change
   lobby.md           2D lobby screen (shown on join)
   defenses.md        sandbag walls, static enemy rifleman, enemy damage to our units
   t72.md             T-72 tank (hotbar slot 3): crew vision cones, cannon, machine guns
+  bm21.md            BM-21 rocket artillery: sight, automatic rocket fire, reload
 scripts/           read-only snapshot of the game's scripts (see scripts/README.md)
 .github/ISSUE_TEMPLATE/change-report.md   how ChatGPT reports big changes
 ```

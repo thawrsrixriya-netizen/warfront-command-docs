@@ -1,4 +1,3 @@
--- ReplicatedStorage.VisionConfig  (ModuleScript)
 -- VisionConfig (OWNER sets these numbers). Used by WarServer.VisionService and the client VisionDisplay.
 -- Each unit type has a Profile. To add a new unit type, add a new entry under Profiles
 -- and register the unit with VisionService.register(model, {Profile = "<name>", ...}).
@@ -9,6 +8,8 @@ return {
 	SeeThroughTransparency = 0.9, -- parts at least this transparent do not block sight
 
 	Profiles = {
+		BM21 = { VisionRange = 110, VisionAngle = 45, AwareRadius = 0, WeaponRange = 0, EyeHeight = 2,
+			Launcher = { VisionRange = 200, VisionAngle = 20, TurnSpeed = 8 } },
 		BMP = { PassengerSideAngle = 90, PassengerSideRange = 110, VisionRange = 110, VisionAngle = 35, AwareRadius = 0, WeaponRange = 450, EyeHeight = 2 },
 		Infantry = {
 			VisionRange = 130,  -- how far the sight triangle reaches (studs)

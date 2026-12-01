@@ -6,6 +6,12 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-01 (v561) — BM-21 rocket panel on screen
+- New `StarterPlayerScripts.BM21RocketHUD`: a small panel above each of your BM-21s shows rockets left (`27 / 40` + bar)
+  and the state (`MOVING`, `READY IN 6s`, `NO TARGET`, `AIMING`, `FIRING`, `RELOAD 5:12`). `BM21Rockets` adds the
+  attribute `RocketsReadyAt` for the standing-still countdown. Tested in Play (ready countdown, firing, reload view).
+- **Impact:** none.
+
 ## 2026-12-01 (v559) — BM-21 rocket artillery
 - New automatic rocket fire for the BM-21 (`WarServer.BM21Rockets`, `ReplicatedStorage.BM21Config`): range 500,
   30-stud blast, 75 dmg/rocket, 0.75 s, 40 rockets then 400 s reload, must stand still 10 s, aims at the biggest

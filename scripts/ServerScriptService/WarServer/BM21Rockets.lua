@@ -4,7 +4,7 @@
 --  * Aims at the spot with the most enemies (enemies our team can see, within Range): the centre of the biggest
 --    group that fits in one blast. The launcher must point there first (turn speed VisionConfig BM21.Launcher.TurnSpeed).
 --  * One rocket every Interval; 75% land 0-50 studs off; flight 1-6 s by distance; damage on landing.
---  * 40 rockets, then Reload 400 s. Model attributes: Rockets, RocketsMax, RocketsReloadUntil (server time), RocketState.
+--  * 40 rockets, then Reload 400 s. Model attributes: Rockets, RocketsMax, RocketsReloadUntil / RocketsReadyAt (server time), RocketState.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.BM21Config)
 local Vision = require(script.Parent.VisionService)
@@ -85,7 +85,10 @@ function M.update(st, centre, now)
 		setState(st, "Moving")
 		return
 	end
-	st.BM21StillSince = st.BM21StillSince or now
+	if not st.BM21StillSince then
+		st.BM21StillSince = now
+		st.Model:SetAttribute("RocketsReadyAt", workspace:GetServerTimeNow() + Config.SettleTime) -- for the on-screen countdown
+	end
 	if now - st.BM21StillSince < Config.SettleTime then
 		setState(st, "Settling")
 		return

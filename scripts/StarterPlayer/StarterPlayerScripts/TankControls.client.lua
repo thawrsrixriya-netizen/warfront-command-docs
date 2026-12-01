@@ -458,7 +458,7 @@ for i, b in ipairs(slotButtons) do
 end
 -- [SHARED:UnitSlots] BEGIN  (owner's hotbar bridge, see doc "To ChatGPT" rule 2.4; do not change or remove)
 require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("UnitSlots")).register(1, {
-	Name = "TANK",
+	Name = "BMP 2",
 	Economy = "BMP", -- EconomyConfig.Units key (cost / cooldown)
 	Mode = PLACE,
 	IsActive = function() return InputMode.get() == PLACE and not placeT72 and not placeBM21 end,

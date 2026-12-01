@@ -6,6 +6,10 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-01 (v558) — Hotbar: "TANK" renamed "BMP 2"
+- The BMP hotbar slot name in `TankControls` (`[SHARED:UnitSlots]` block) is now `BMP 2`.
+- **Impact:** none.
+
 ## 2026-12-01 (v557) — Only the BMP carries infantry
 - The BM-21 is no longer a transport either: `InfantryTransport.board` refuses any vehicle with a `VehicleType`
   (T-72, BM-21) — message "Only the BMP can carry infantry". `InfantryControls` Enter/G only targets BMPs.

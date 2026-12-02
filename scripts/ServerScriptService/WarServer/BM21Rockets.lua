@@ -12,6 +12,7 @@ local Damage = require(script.Parent.Damage)
 local Registry = require(RS.WarShared.EnemyRegistry)
 local U = require(RS.WarShared.WarUtil)
 local FX = RS.Remotes.CombatFX
+local Priority = require(script.Parent.TargetPriority)
 local M = {}
 
 function M.register(st)
@@ -39,15 +40,27 @@ local function flatDistance(a, b)
 end
 
 -- centre of the biggest group of visible enemies that one blast can cover
-local function bestAim(origin)
+local function bestAim(origin, current)
 	local list = {}
 	for _, e in ipairs(Registry.all(false)) do
 		local d = flatDistance(e.Position, origin)
-		if d <= Config.Range and d >= Config.MinRange and Vision.isVisible(e.Model, "Player") then
+		if d <= Config.Range and d >= Config.MinRange and Priority.known(e.Model) then
 			table.insert(list, e)
 		end
 	end
+	-- enemies inside the centre base come first: if any are in range, only they count
+	local inside = {}
+	for _, e in ipairs(list) do if Priority.inBase(e.Position) then table.insert(inside, e) end end
+	if #inside > 0 then list = inside end
 	local best, bestN
+	-- keep the current aim (no turning back and forth) while its group is still at least 75% as big as the best one
+	local function groupAt(p)
+		local sum, n = Vector3.zero, 0
+		for _, b in ipairs(list) do
+			if flatDistance(p, b.Position) <= Config.BlastRadius then sum += b.Position n += 1 end
+		end
+		return n > 0 and sum / n or nil, n
+	end
 	for _, a in ipairs(list) do
 		local sum, n = Vector3.zero, 0
 		for _, b in ipairs(list) do
@@ -59,6 +72,10 @@ local function bestAim(origin)
 		if not bestN or n > bestN then
 			best, bestN = sum / n, n
 		end
+	end
+	if current and best then
+		local keep, n = groupAt(current)
+		if keep and n >= bestN * 0.75 then best = keep end
 	end
 	if best and flatDistance(best, origin) > Config.Range then
 		best = origin + (Vector3.new(best.X, origin.Y, best.Z) - origin).Unit * Config.Range
@@ -95,7 +112,7 @@ function M.update(st, centre, now)
 	end
 	if now >= (st.BM21NextPick or 0) then
 		st.BM21NextPick = now + Config.RetargetInterval
-		st.BM21Aim = bestAim(centre)
+		st.BM21Aim = bestAim(centre, st.BM21Aim)
 	end
 	local aim = st.BM21Aim
 	local flat = aim and U.flat(aim - centre)

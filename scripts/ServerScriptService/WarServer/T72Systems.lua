@@ -21,10 +21,21 @@ function M.register(st, centre)
     st.T72NextShot = {}
     -- machine-gun muzzles (Attachments RoofMGMuzzle / CoaxMuzzle in the template), relative to the turret pivot
     st.T72MGRel = {}
+    local roof = st.Model.Turret:FindFirstChild("RoofMG")
+    st.RoofMGYaw = 0
     local turretPivot = st.Model.Turret:GetPivot()
     for _, name in {"RoofMGMuzzle", "CoaxMuzzle"} do
         local att = st.Model.Turret:FindFirstChild(name, true)
-        if att then st.T72MGRel[name] = turretPivot:ToObjectSpace(att.WorldCFrame) end
+        if att then
+            local pivot = name == "RoofMGMuzzle" and roof and roof:GetPivot() or turretPivot
+            st.T72MGRel[name] = pivot:ToObjectSpace(att.WorldCFrame)
+        end
+    end
+    if roof then
+        st.RoofMGRel = turretPivot:ToObjectSpace(roof:GetPivot())
+        st.Model:SetAttribute("RoofMGRel", st.RoofMGRel)
+        st.Model:SetAttribute("RoofMGYaw", 0)
+        st.RoofMGScanAfter = os.clock() + Config.RoofMGScan.PauseMin
     end
     st.T72CmdRel = 0
     st.ScanPauseUntil = os.clock() + 2 + math.random() * 2
@@ -60,12 +71,13 @@ local function clearShot(st, origin, point, target)
     return false
 end
 
+local Priority = require(script.Parent.TargetPriority) -- owner 2026-12-02: base first, sticky cannon target
 local function nearest(st, enemies, centre, origin, yaw, spec)
     local best, distance = nil, math.huge
     for _, enemy in enemies do
-        local d = (enemy.Position - centre).Magnitude
+        local d = (enemy.Position - centre).Magnitude + (Priority.inBase(enemy.Position) and 0 or 1e6) -- enemies in the centre base first
         if d < distance and inArc(centre, enemy.Position, yaw, spec)
-            and Vision.isVisible(enemy.Model, "Player")
+            and Priority.known(enemy.Model)
             and clearShot(st, origin, enemy.Position, enemy.Model) then
             best, distance = enemy, d
         end
@@ -143,8 +155,29 @@ end
 
 local function mgOrigin(st, spec)
     local rel = st.T72MGRel and st.T72MGRel[mgName(spec)]
+    if rel and spec.Mount == "Roof" and st.RoofMGRel then
+        return (st.TurretCF * st.RoofMGRel * CFrame.Angles(0, st.RoofMGYaw, 0) * rel).Position
+    end
     if rel then return (st.TurretCF * rel).Position end
     return st.TurretCF.Position + Vector3.new(0, 1.8, 0)
+end
+
+local function scanRoofMG(st, now, dt)
+    if now < st.RoofMGScanAfter then return end
+    local scan = Config.RoofMGScan
+    if not st.RoofMGScanGoal then
+        local sign = st.RoofMGScanSign or (math.random() < 0.5 and -1 or 1)
+        st.RoofMGScanGoal = math.rad(scan.HalfAngle * sign)
+        st.RoofMGScanSign = -sign
+    end
+    local delta = U.wrapAngle(st.RoofMGScanGoal - st.RoofMGYaw)
+    local step = math.rad(scan.Speed) * dt
+    st.RoofMGYaw = U.wrapAngle(st.RoofMGYaw + math.clamp(delta, -step, step))
+    st.Model:SetAttribute("RoofMGYaw", st.RoofMGYaw)
+    if math.abs(delta) <= step then
+        st.RoofMGScanGoal = nil
+        st.RoofMGScanAfter = now + scan.PauseMin + math.random() * (scan.PauseMax - scan.PauseMin)
+    end
 end
 
 function M.update(st, centre, now)
@@ -156,7 +189,10 @@ function M.update(st, centre, now)
     local turretYaw = st.Yaw + st.TurretYaw
     local enemies = Registry.all(false)
     local cannon = Config.Cannon
-    local target = nearest(st, enemies, centre, origin, turretYaw, cannon)
+    local target = Priority.choose(st.T72Target, centre, enemies,
+        function(e) return inArc(centre, e.Position, turretYaw, cannon) and Priority.known(e.Model) and clearShot(st, origin, e.Position, e.Model) end,
+        function(e) return inArc(centre, e.Position, turretYaw, cannon) and clearShot(st, origin, e.Position, e.Model) end)
+    st.T72Target = target and target.Model or nil
     local point = st.T72ManualTarget or (target and target.Position)
     st.Firing = point ~= nil
     st.FireTarget = point
@@ -201,6 +237,26 @@ function M.update(st, centre, now)
             local yaw = spec.Turret and turretYaw or st.Yaw
             local mount = mgOrigin(st, spec)
             local enemy = nearest(st, enemies, centre, mount, yaw, spec)
+            if spec.Mount == "Roof" and st.RoofMGRel then
+                if not enemy then
+                    scanRoofMG(st, now, dt)
+                    continue
+                end
+                st.RoofMGScanGoal = nil
+                st.RoofMGScanAfter = now + Config.RoofMGScan.PauseMin
+                local base = st.TurretCF * st.RoofMGRel
+                local direction = U.flat(enemy.Position - base.Position)
+                if direction then
+                    local desired = U.wrapAngle(U.yawOf(direction) - U.yawOf(U.flat(base.LookVector)))
+                    local delta = U.wrapAngle(desired - st.RoofMGYaw)
+                    local step = math.rad(Config.RoofMGTurnSpeed) * dt
+                    st.RoofMGYaw = U.wrapAngle(st.RoofMGYaw + math.clamp(delta, -step, step))
+                    st.Model:SetAttribute("RoofMGYaw", st.RoofMGYaw)
+                    if math.abs(U.wrapAngle(desired - st.RoofMGYaw)) > math.rad(3) then continue end
+                    mount = mgOrigin(st, spec)
+                    if not clearShot(st, mount, enemy.Position, enemy.Model) then continue end
+                end
+            end
             if enemy then
                 st.T72NextShot[index] = now + spec.Interval
                 Damage.apply(enemy.Model, spec.Damage, "T72MachineGun" .. index, st.Owner)

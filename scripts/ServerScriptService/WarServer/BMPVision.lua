@@ -1,4 +1,3 @@
--- ServerScriptService.WarServer.BMPVision  (ModuleScript)
 local RS=game:GetService("ReplicatedStorage")
 local CS=game:GetService("CollectionService")
 local Vision=require(script.Parent.VisionService)
@@ -49,21 +48,16 @@ end
 function M.update(st,startFire,stopFire,centre)
  if not st.AutoEnabled or (st.Firing and not st.AutoFiring) then return end
  local pos=centre(st)
- local target,bestDistance
- if st.WatchYaw and M.allowed(st) then
-  local r=st.AutoTarget:FindFirstChild("HumanoidRootPart") or st.AutoTarget.PrimaryPart
-  if r and M.clearShot(st,st.GunMuzzleCF.Position,r.Position,st.AutoTarget) then
-   target=st.AutoTarget; bestDistance=-1
-  end
- end
- for _,e in ipairs(Registry.all(false)) do
-  local distance=Vector3.new(e.Position.X-pos.X,0,e.Position.Z-pos.Z).Magnitude
-  if distance<=Config.Profiles.BMP.WeaponRange and Vision.isVisible(e.Model,"Player")
-   and (not bestDistance or distance<bestDistance)
-   and M.clearShot(st,st.GunMuzzleCF.Position,e.Position,e.Model) then
-   target=e.Model; bestDistance=distance
-  end
- end
+ -- [SHARED:TargetPriority] BEGIN (owner 2026-12-02): enemies in the centre base first; keep the current target while
+ -- it is alive, in range and the shot is clear (no switching every frame); recently seen enemies count as seen.
+ local Priority=require(script.Parent.TargetPriority)
+ local range=Config.Profiles.BMP.WeaponRange
+ local function inRange(p) return Vector3.new(p.X-pos.X,0,p.Z-pos.Z).Magnitude<=range end
+ local chosen=Priority.choose(st.AutoTarget,pos,Registry.all(false),
+  function(e) return inRange(e.Position) and Priority.known(e.Model) and M.clearShot(st,st.GunMuzzleCF.Position,e.Position,e.Model) end,
+  function(e) return inRange(e.Position) and M.clearShot(st,st.GunMuzzleCF.Position,e.Position,e.Model) end)
+ local target=chosen and chosen.Model
+ -- [SHARED:TargetPriority] END
  local r=target and (target:FindFirstChild("HumanoidRootPart") or target.PrimaryPart)
  if r then
   st.ScanLast=os.clock()

@@ -6,6 +6,23 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-02 (v564) — One target rule for every unit: base first, no hesitation
+- New owner module `WarServer.TargetPriority`, used by infantry (`AutoFire`), BMP (`BMPVision`), T-72
+  (`T72Systems`) and BM-21 (`BM21Rockets`):
+  1. Enemies **inside the centre base** (`MatchPoints.CenterBase` footprint) are shot first, then the nearest.
+  2. A unit **keeps its current target** while it is alive, in range and the shot is clear — even after it walks
+     out of our sight cones — and only drops it for an enemy inside the base. (Before, BMP / T-72 re-picked the
+     nearest enemy every frame, so with many enemies the turret kept swinging and never fired.)
+  3. New targets: seen by our team now **or in the last 5 s** (`TargetPriority.MemorySeconds`).
+  - BM-21: if any visible enemy in range is inside the base, only those count; it keeps its aim while that group is
+    ≥ 75% the size of the best group (less turning back and forth).
+- Tested: 6 enemies inside the base (90 studs) + 6 outside (40 studs, closer): in 15 s the base group took 3,184
+  damage, the outside group 8; BMP changed target once; all 6 soldiers aimed only into the base. Enemies moved
+  behind our units: still shot (512 damage in 4 s).
+- **Impact (friend):** edits in your `BMPVision` (`[SHARED:TargetPriority]` block) and `T72Systems` (nearest prefers
+  the base, sticky `st.T72Target`). Backup: `ServerStorage.BeforeTargetPriority`. New units: pick targets with
+  `TargetPriority.choose` (see systems/vision.md).
+
 ## 2026-12-01 (v561) — BM-21 rocket panel on screen
 - New `StarterPlayerScripts.BM21RocketHUD`: a small panel above each of your BM-21s shows rockets left (`27 / 40` + bar)
   and the state (`MOVING`, `READY IN 6s`, `NO TARGET`, `AIMING`, `FIRING`, `RELOAD 5:12`). `BM21Rockets` adds the

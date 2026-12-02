@@ -11,8 +11,13 @@ Never edit or remove `[SHARED:Vision]` blocks in the friend's infantry scripts.
   block sight only.
 - Whatever any unit sees, every unit of every player sees. An enemy stays visible 5 s (`MemorySeconds`) after the last
   unit loses sight. Seen enemies get the attribute `Spotted = true`.
-- A unit may only shoot SEEN enemies within its `WeaponRange`. Default target = nearest seen enemy; clicking an enemy
+- A unit may only start shooting SEEN enemies (now, or in the last 5 s) within its `WeaponRange`. Clicking an enemy
   forces that target; when it dies the unit goes back to auto-fire. Units can move and shoot at the same time.
+- **Target priority (since v564, `WarServer.TargetPriority`, all units):** enemies inside the centre base
+  (`MatchPoints.CenterBase`) first, then the nearest. A unit keeps its current target while it is alive, in range and
+  the shot is clear (even after it leaves our sight cones) and only switches for an enemy inside the base.
+  API: `TargetPriority.choose(currentModel, fromPos, EnemyRegistry.all(false), canShoot(entry), canKeep(entry))`,
+  `TargetPriority.inBase(pos)`, `TargetPriority.known(model)`.
 - When a unit is shot it turns toward the shooter for `AlertSeconds`, so its cone can see the shooter. A squad turns
   together.
 - Infantry profile today: cone 120° / 130 studs, aware 15, weapon 200. A 6-soldier squad is ONE viewer (one cone at

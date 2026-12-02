@@ -1,4 +1,3 @@
--- ServerScriptService.WarServer.AutoFire  (ModuleScript)
 -- AutoFire (server, OWNER system): picks what an infantry soldier shoots at.
 -- Order: 1) manual ground fire (old Fire command) is left alone
 --        2) a clicked enemy (st.ManualTargetModel) if it is SEEN and in WeaponRange
@@ -16,8 +15,10 @@ end
 -- Keep a valid target instead of restarting the reaction delay when nearest units swap.
 local Registry=require(game.ReplicatedStorage.WarShared.EnemyRegistry)
 local U=require(game.ReplicatedStorage.WarShared.WarUtil)
-local function shootable(st,model,range)
- if not model or not model.Parent or not Vision.isVisible(model,"Player") then return false end
+local Priority=require(script.Parent.TargetPriority)
+-- skipVision: the soldier already shoots this enemy (keeps it after it leaves our sight cones)
+local function shootable(st,model,range,skipVision)
+ if not model or not model.Parent or (not skipVision and not Priority.known(model)) then return false end
  local h=model:FindFirstChildOfClass("Humanoid")
  local r=rootOf(model)
  if not r or (h and h.Health<=0) then return false end
@@ -66,13 +67,12 @@ function AutoFire.update(st, rifle, profileName)
 		if not m.Parent or (h and h.Health <= 0) then st.ManualTargetModel = nil m = nil end
 	end
 	if m and shootable(st,m,prof.WeaponRange) then target=m end
-	if not target and st.AutoFiring and shootable(st,st.AutoModel,prof.WeaponRange) then target=st.AutoModel end
 	if not target then
-		local best=math.huge
-		for _,e in ipairs(Registry.all(false)) do
-			local d=Vector3.new(e.Position.X-st.Pos.X,0,e.Position.Z-st.Pos.Z).Magnitude
-			if d<best and shootable(st,e.Model,prof.WeaponRange) then target=e.Model; best=d end
-		end
+		-- TargetPriority: enemies in the centre base first, keep the current target (no hesitation)
+		local e = Priority.choose(st.AutoFiring and st.AutoModel or nil, st.Pos, Registry.all(false),
+			function(c) return shootable(st,c.Model,prof.WeaponRange) end,
+			function(c) return shootable(st,c.Model,prof.WeaponRange,true) end)
+		target = e and e.Model
 	end
 	local r = target and rootOf(target)
 	if r then

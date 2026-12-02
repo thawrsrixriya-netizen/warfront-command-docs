@@ -6,6 +6,26 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-02 (v569) — HUNT button (H): units go and find the enemies themselves
+- New **"H  Hunt"** row in the left command column for infantry, BMP and T-72 (not BM-21); key **H** while the menu
+  is open. Toggle: ON stays on until pressed again or until the unit gets a manual order (Move / Fire / Stop / Watch …).
+- Server `WarServer.HuntService` (+ `ServerScriptService.HuntServer`), every 1 s per hunting unit:
+  - already shooting → holds still and keeps shooting;
+  - else picks a known enemy (inside the centre base first, then nearest) and goes to a firing spot 70 studs
+    (vehicles) / 40 studs (infantry) away that can **see** it; units hunting the same enemy fan out (30° steps,
+    16 studs apart) so vehicles don't jam;
+  - no enemy known → **patrols** points around and through the centre base (radii 45 / 15 / 70 / 30, 80° apart,
+    4 s look-around at each);
+  - vehicles drive a **PathfindingService route** around buildings (this map has no `TankRoad` parts, so the normal
+    move drove straight into walls); no progress for 8 s → another spot / another way round.
+- Debug attributes on units: `Hunting`, `HuntGoal`, `HuntState`. Remote: `Remotes.HuntCommand ("Set", {models}, on)`.
+- Tested: 2 vehicles with enemies hidden deep in the base → they patrolled in, spotted them and fired (2,472 damage
+  in 24 s); 3 vehicles with no enemies spread round the base ≥ 20 studs apart, no jam; an infantry squad patrolled
+  79 studs into the base in 12 s; button shows "H  Hunt: ON" in sand.
+- **Impact (friend):** small `[SHARED:Hunt]` additions in your `TankCommands` (manual order ends HUNT; HuntService
+  drives through `moveTank`) and `InfantryService` (manual order ends HUNT). Backup: `ServerStorage.BeforeHunt`.
+  **H** is now a reserved key (see RULES.md).
+
 ## 2026-12-02 (v564) — One target rule for every unit: base first, no hesitation
 - New owner module `WarServer.TargetPriority`, used by infantry (`AutoFire`), BMP (`BMPVision`), T-72
   (`T72Systems`) and BM-21 (`BM21Rockets`):

@@ -62,7 +62,7 @@ Both developers may edit the same script. The danger is pasting an old copy over
 - **RemoteEvents** go in `ReplicatedStorage.Remotes`, named `<System><Action>` (e.g. `InfantryCommand`). Validate
   every client request on the server. Attributes a client sets on its own Player do NOT reach the server.
 - **Reserved keys** — do not bind for something else (see systems/hud-and-input.md for the full table):
-  1–6, M, W, A, S, D, arrows, Space, Ctrl, Shift, Q, E, Z, F, T, C, G, X, Esc, right mouse, mouse wheel.
+  1–6, M, W, A, S, D, arrows, Space, Ctrl, Shift, Q, E, Z, F, T, C, G, H (Hunt), X, Esc, right mouse, mouse wheel.
   To use a new key, ask the owner to add it to the table first.
 - **Match state the HUD reads** (do not rename): ReplicatedStorage attributes `MatchWave`, `MatchWaveTotal`,
   `MatchEnemiesLeft`, `MatchPhase`, `MatchBreakEnds`, `MatchCanSkip`; player attributes `Money`, `Points`, `AutoSkip`.

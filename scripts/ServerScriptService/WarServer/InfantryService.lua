@@ -1,4 +1,3 @@
--- ServerScriptService.WarServer.InfantryService  (ModuleScript)
 -- Infantry commands are validated and executed by the server.
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
@@ -12,6 +11,8 @@ local Posture=require(script.Parent.InfantryPosture)
 local Navigation=require(script.Parent.InfantryNavigation)
 local TrenchCover=require(script.Parent.InfantryTrenchCover)
 local Overhead=require(RS.WarShared.InfantryOverhead)
+local Damage=require(script.Parent.Damage)
+local Ragdoll=require(script.Parent.InfantryRagdoll)
 -- [SHARED:Vision] BEGIN  (owner's vision/auto-fire system, see doc "To ChatGPT" rule 2.4; do not change or remove)
 local Vision=require(script.Parent.VisionService)
 local AutoFire=require(script.Parent.AutoFire)
@@ -79,7 +80,7 @@ local function spawnMember(player,p,yaw,slot,index)
  local pos=ground+Vector3.new(0,offset,0)
  model:PivotTo(CFrame.new(pos)*CFrame.Angles(0,yaw,0))
  model.Parent=Folder
- local st={Model=model,Owner=player,Slot=slot,Root=root,Humanoid=humanoid,Pos=pos,Yaw=yaw,Offset=offset,Version=0,Prone=false}
+ local st={Model=model,Owner=player,Slot=slot,Root=root,Humanoid=humanoid,Pos=pos,Yaw=yaw,Offset=offset,Version=0,Prone=false,SpawnedAt=os.clock()}
 
  model:SetAttribute("RifleAmmo",C.MagazineSize)
  Natural.init(st)
@@ -92,7 +93,7 @@ local function spawnMember(player,p,yaw,slot,index)
    for _,o in units do if o.Owner==st.Owner and o.Slot==st.Slot then AutoFire.alert(o,from) end end
   end})
  -- [SHARED:Vision] END
- humanoid.Died:Connect(function() st.Path=nil st.Version+=1 task.delay(3,function() if model.Parent then model:Destroy() end end) end)
+ humanoid.Died:Connect(function() st.Path=nil st.Version+=1 task.delay(3,function() if model.Parent==Folder then model:Destroy() end end) end)
  Remote:FireClient(player,"Spawned",model,slot)
  return model
 end
@@ -227,7 +228,7 @@ function Service.Command(player,action,p,model,formationYawOverride)
   return
  end
  local exitingTrench=action=="ExitTrench"
- local exitDestinations={}
+ local usedDestinations={}
  if exitingTrench then action="Move" end
  local formation=leader.Model:GetAttribute("SquadFormation") or "Dispersed"
  if action=="FormationLine" or action=="FormationDispersed" then
@@ -245,6 +246,12 @@ function Service.Command(player,action,p,model,formationYawOverride)
   if type(formationYawOverride)=="number" and formationYawOverride==formationYawOverride and math.abs(formationYawOverride)<1e6 then formationYaw=formationYawOverride end
   destinations=Natural.layout(#members,formation,formationYaw)
   if not destinations then message(player,"Choose a wider destination") return end
+  if not exitingTrench then
+   for _,offset in destinations do
+    local ground=floorAt(p+offset)
+    if ground then table.insert(usedDestinations,ground) end
+   end
+  end
  end
  table.sort(members,function(a,b)return (a.Model:GetAttribute("SquadIndex") or 1)<(b.Model:GetAttribute("SquadIndex") or 1) end)
  for _,st in members do
@@ -257,7 +264,11 @@ function Service.Command(player,action,p,model,formationYawOverride)
    for n,offset in destinations do local d=(offset-relative).Magnitude if d<bestDistance then best=n bestDistance=d end end
    local offset=table.remove(destinations,best)
    local destination=p+offset
-   if exitingTrench then destination=TrenchCover.outsidePoint(destination,exitDestinations,floorAt) end
+   if exitingTrench then
+    destination=TrenchCover.outsidePoint(destination,usedDestinations,floorAt)
+   elseif not floorAt(destination) then
+    destination=TrenchCover.outsidePoint(destination,usedDestinations,floorAt) or destination
+   end
    if destination then commandMember(player,exitingTrench and "ExitTrench" or action,destination,st.Model) end
   else commandMember(player,action,p,st.Model) end
  end
@@ -265,6 +276,12 @@ end
 function Service.Init()
  if started then return end started=true
  Transport.init(units,commandMember)
+ Damage.UnitHit:Connect(function(model, _, source)
+  local st=units[model]
+  if source~="EnemyRifle" or not st or st.Humanoid.Health>0 then return end
+  units[model]=nil
+  Ragdoll.start(st)
+ end)
  Remote.OnServerEvent:Connect(function(player,action,p,yaw,model)
   if type(action)~="string" then return end
   if action=="Spawn" then Service.Spawn(player,p,yaw,model) return end
@@ -272,6 +289,9 @@ function Service.Init()
   local key=lastCommand[player] or {Time=now,Count=0}
   if now-key.Time>1 then key.Time=now key.Count=0 end
   key.Count+=1 lastCommand[player]=key if key.Count>30 then return end
+  -- [SHARED:Hunt] owner 2026-12-02: a manual order from the player ends HUNT mode for that squad
+  local leader=typeof(model)=="Instance" and units[model]
+  if leader and leader.Owner==player then for _,s in units do if s.Owner==player and s.Slot==leader.Slot then s.Model:SetAttribute("Hunting",nil) end end end
   Service.Command(player,action,p,model,yaw)
  end)
  local accumulator=0
@@ -284,7 +304,7 @@ function Service.Init()
    if (st.Boarding or st.Embarked) and st.TrenchCover then TrenchCover.clear(st) Navigation.cancel(st) end
    if st.Embarked then Navigation.cancel(st) end
 
-   if Transport.step(st) then continue end
+   if Transport.step(st,dt) then continue end
    TrenchCover.update(st)
    Navigation.update(st)
    Natural.posture(st)
@@ -296,17 +316,21 @@ function Service.Init()
    if not model:GetAttribute("LowCeiling") and Overhead.active(model) then Posture.set(st,"Standing") end
    Posture.sync(st)
    local speed=(st.Prone and C.CrawlSpeed or st.Crouched and C.CrouchSpeed or st.TrenchCover and st.TrenchCover.Phase=="Roam" and C.TrenchRoamSpeed or C.RunSpeed)*(st.SpeedMultiplier or 1)
+   if st.EscortSpeed then speed=math.min(speed,st.EscortSpeed) end
    local moving=false
    while st.Path and st.Path[1] and (Vector3.new(st.Path[1].X,st.Pos.Y,st.Path[1].Z)-st.Pos).Magnitude<0.25 do
     table.remove(st.Path,1) if #st.Path==0 then st.Path=nil end
    end
    local wp=st.Path and st.Path[1]
-   if wp and os.clock()>=(st.DepartAt or 0) then
+   if Navigation.advanceVault(st) then
+    local climbStart=model:GetAttribute("FenceClimbStart")
+    moving=climbStart~=nil and workspace:GetServerTimeNow()>=climbStart
+   elseif wp and os.clock()>=(st.DepartAt or 0) then
     local delta=Vector3.new(wp.X-st.Pos.X,0,wp.Z-st.Pos.Z)
     if delta.Magnitude<0.25 then table.remove(st.Path,1) if #st.Path==0 then st.Path=nil end
     else
      local dir,spacingSpeed=delta.Unit,1
-     if not st.TrenchFollowing and not (st.TrenchCover and st.TrenchCover.DirectEntry and st.TrenchCover.Phase=="Approach") then dir,spacingSpeed=Natural.steer(st,delta.Unit,units) end
+     if not Navigation.crossingHeight(st) and not st.TrenchFollowing and not (st.TrenchCover and st.TrenchCover.DirectEntry and st.TrenchCover.Phase=="Approach") then dir,spacingSpeed=Natural.steer(st,delta.Unit,units) end
      local targetYaw=math.atan2(-dir.X,-dir.Z)
      local err=(targetYaw-st.Yaw+math.pi)%(2*math.pi)-math.pi
      -- [SHARED:Vision] BEGIN  (owner's vision/auto-fire system, see doc "To ChatGPT" rule 2.4; do not change or remove)
@@ -318,15 +342,17 @@ function Service.Init()
      end
      -- [SHARED:Vision] END
      local distance=math.min(speed*spacingSpeed*dt,delta.Magnitude)
-     local nextPos=Navigation.step(st,dir,distance,units,function(p) return TrenchCover.floor(st,p,floorAt,params) end,params)
-     if nextPos then
-      st.Pos=nextPos moving=true st.WaitSince=nil
-     else
-      st.WaitSince=st.WaitSince or os.clock()
+     if not Navigation.tryVault(st,dir,floorAt,params) then
+      local nextPos=Navigation.step(st,dir,distance,units,function(p) return TrenchCover.floor(st,p,floorAt,params) end,params)
+      if nextPos then
+       st.Pos=nextPos moving=true st.WaitSince=nil
+      else
+       st.WaitSince=st.WaitSince or os.clock()
+      end
      end
     end
    end
-   if not wp and not st.NavGoal and not st.TrenchCover then
+   if not wp and not st.NavGoal and not st.TrenchCover and not st.EscortTank then
     local idleMoving=Natural.idle(st,dt,units,floorAt,params)
     if idleMoving then moving=true speed=st.Prone and .45 or .85 end
    end
@@ -340,6 +366,13 @@ function Service.Init()
     local err=(desired-st.Yaw+math.pi)%(2*math.pi)-math.pi
     st.Yaw+=math.clamp(err,-math.rad(C.TurnSpeed)*dt,math.rad(C.TurnSpeed)*dt)
    end
+   local vault=st.FenceVault
+   if vault then
+    local direction=vault.Landing-vault.From
+    st.Yaw=math.atan2(-direction.X,-direction.Z)
+   end
+   st.Moving=moving
+   st.PoseSpeed=speed
    model:SetAttribute("Moving",moving)
    st.Root.CFrame=CFrame.new(st.Pos)*CFrame.Angles(0,st.Yaw,0)
    Rifle.step(st)

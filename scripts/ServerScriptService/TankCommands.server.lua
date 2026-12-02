@@ -944,6 +944,12 @@ local function fireTank(st, point)
 	task.spawn(fireSequence, st, Vector3.new(p.X, gy, p.Z))
 end
 
+-- [SHARED:Hunt] BEGIN (owner 2026-12-02): HUNT mode (WarServer.HuntService) drives BMP / T-72 through moveTank
+require(ServerScriptService.WarServer.HuntService).bindVehicles(
+	function() return tanks end,
+	function(st, point) moveTank(st.Owner, st, point) end,
+	function(st) st.Path = nil; st.PendingPath = nil; st.Recovery = nil; st.PlanVersion = (st.PlanVersion or 0) + 1 end)
+-- [SHARED:Hunt] END
 TankCommand.OnServerEvent:Connect(function(player, action, point, yaw, tank)
 	if not U.isFiniteVector(point) then
 		return
@@ -966,6 +972,8 @@ TankCommand.OnServerEvent:Connect(function(player, action, point, yaw, tank)
 	if not st or st.Owner ~= player then
 		return -- ownership enforced on the server
 	end
+	-- [SHARED:Hunt] owner 2026-12-02: any manual order ends HUNT mode for this vehicle
+	st.Model:SetAttribute("Hunting", nil)
 	if st.MovementOnly then
 		if action == "Watch" then
 			local direction = U.flat(point)

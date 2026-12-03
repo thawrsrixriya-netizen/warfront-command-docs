@@ -49,15 +49,21 @@ Backup of the old version: `ServerStorage.PlayScreenBeforeHUD`.
 - **Animation:** on open the columns slide in and the contour lines draw in level by level; a scan line sweeps the map
   every 6 s; the map (more) and the columns (less) drift with the mouse.
 - Edit names, positions, coastline, mountains (= contour hills), rivers, roads and weather in `LobbyMapConfig`.
-- The SQUAD screen still uses the old sand style.
+- The SQUAD screen uses the same HUD style (since v664).
 
 ## SQUAD screen (after NEXT) — `LobbyUI.SquadScreen` + `ReplicatedStorage.LobbyItemsConfig`
-- Top: the player's avatar (tall box), a "+" box for PLAYER 2 (invite — soon), **START** (red; with at least one unit it starts the match, see below)
-  and **BACK** (returns to the map). The chosen place is shown under the SQUAD title.
-- Bottom, left to right: **difficulty** EASY 20 / NORMAL 30 / HARD 35 / **NIGHTMARE 40** waves (new difficulty;
+**Tactical HUD style since 2026-12-03 (v664)**, same look as the PLAY map (navy, cyan lines, orange = main action /
+selected). Backup of the old version: `ServerStorage.SquadScreenBeforeHUD`. Behaviour unchanged.
+- Top: `SQUAD` title + `TARGET: <place>`, **BACK** (top right). Upper area: **PLAYER 2** "+" box (invite — soon), the
+  player's avatar in an **OPERATOR** frame (scan line moves over it), a **BRIEFING** readout (target, difficulty,
+  units / skills / defense equipped, loadout points — all live) and **START »** (orange with at least one unit; grey
+  + "ADD AT LEAST 1 UNIT" otherwise). START works as before (see below).
+- Bottom, left to right: **difficulty** EASY 20 / NORMAL 30 / HARD 35 / **NIGHTMARE 40** waves (selected = orange;
   `WaveConfig.TotalWaves.Nightmare = 40`), **UNIT** slots 1–6, **SKILL** slots 1–3 + **DEFENSE** slots 1–4, and the
-  **items box** (things bought in the shop): tabs UNITS / SKILLS / DEFENSE, item cards, a details strip and
-  **LOADOUT used/10** (units cost loadout points: infantry 2, BMP 3, special forces 3, MBT 5).
+  **items box** (things bought in the shop): tabs UNITS / SKILLS / DEFENSE, item cards (equipped = orange edge,
+  hover = white edge), a details strip and **LOADOUT used/limit** (units cost loadout points: infantry 2, BMP 3,
+  special forces 3, MBT 5).
+- On open the upper and bottom areas slide in.
 - Click a card to equip/unequip it; click a filled slot to empty it. Not-owned items show `SHOP`.
 - **Units loadout → match hotbar (2026-11-29, v509):** on START the equipped units decide the hotbar: hotbar slot *i* =
   SQUAD unit slot *i* (keys 1–6 follow). Units that are not equipped are not in the hotbar. Units that have no lobby

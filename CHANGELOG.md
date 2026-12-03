@@ -6,6 +6,17 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v664) — SQUAD screen in the same tactical HUD style
+- Lobby → PLAY → NEXT → **SQUAD** now matches the new map screen: navy, cyan lines, orange for START / selected.
+- New: **BRIEFING** readout next to START (target, difficulty, units / skills / defense equipped, loadout — live),
+  avatar in an **OPERATOR** frame with a moving scan line, slide-in on open. START is orange only when at least one
+  unit is equipped.
+- Behaviour unchanged (equip / unequip, loadout points, difficulty, START → loading screen → match, `LobbyUnits`,
+  `LobbyDifficulty`). Backup: `ServerStorage.SquadScreenBeforeHUD`.
+- Tested in Play: map → NEXT → SQUAD, HARD selected, START → match (InLobby false, camera back on the character),
+  no errors.
+- **Impact:** none for the friend.
+
 ## 2026-12-03 (v663) — PLAY map screen redrawn as a tactical HUD
 - Lobby → PLAY now looks like a military HUD (owner's reference picture): dark navy, **cyan topographic contour
   lines** on the Velmoria map, orange for the selected place. Same island, names, markers and weather data.

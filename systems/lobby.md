@@ -3,7 +3,7 @@
 The lobby is a **screen inside the game place** (2D menus; since v623 the home page shows the live 3D map behind them; no separate lobby place for now). It is the first thing a
 player sees on join, drawn over the match.
 
-## Theme — `ReplicatedStorage.LobbyTheme` (2026-11-29)
+## Theme — `ReplicatedStorage.LobbyTheme` (2026-11-29; lobby pages use its `Hud` table since v665)
 - "Field ops": charcoal panels, **thin white lines**, white bold text (Gotham Black), **sand/khaki accent** for
   hover, selected items and the main buttons (START, NEXT). Red only for warnings. All lobby screens read their
   colours from `LobbyTheme`; change a colour there and every screen follows.
@@ -26,6 +26,12 @@ player sees on join, drawn over the match.
   back on when it closes (only the ones the lobby switched off). Screens with DisplayOrder above 50 (loading screens)
   are left alone. On close the camera goes back to the character (`Custom`, FOV restored).
 - Backup of the old 2D home page: `ServerStorage.LobbyBefore3DHome`.
+- **Colours (since v665, option A):** every lobby page uses `LobbyTheme.Hud` — dark navy, cyan lines/frames, orange for
+  the main action. Home: PLAY is orange (cyan corner marks), UNIT / SHOP / TRADE have cyan edges + orange strip, logo
+  "COMMAND" is orange, player card + squares are cyan. The old keys at the top of `LobbyTheme` stay for other scripts
+  (`BM21RocketHUD`). Backup: `ServerStorage.LobbyBeforeColorA`.
+- **Page change wipe:** PLAY, BACK and NEXT play a short wipe (navy band with a cyan edge sweeps left → right, ~0.5 s);
+  the pages swap while it covers the screen.
 ## PLAY screen (battlefield map) — `LobbyUI.PlayScreen` (child module) + `ReplicatedStorage.LobbyMapConfig`
 **Tactical HUD style since 2026-12-03 (v663):** dark navy, cyan lines, orange for the selected place / warnings.
 Backup of the old version: `ServerStorage.PlayScreenBeforeHUD`.

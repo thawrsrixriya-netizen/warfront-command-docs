@@ -6,6 +6,17 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v665) — One colour scheme for the whole lobby (cyan + orange) + page wipe
+- The home page was sand/black while the PLAY map and SQUAD pages are cyan/orange. Now all three use the same
+  colours from **`LobbyTheme.Hud`**: navy, cyan lines and frames, orange PLAY / NEXT / START and selected items.
+- Home page: orange PLAY with cyan corner marks, cyan-edged UNIT / SHOP / TRADE, orange "COMMAND" in the logo.
+  The 3D Grad scene behind it is unchanged.
+- PlayScreen and SquadScreen no longer have their own colour lists; they read `LobbyTheme.Hud`.
+- Changing page (PLAY, BACK, NEXT) plays a short wipe: a navy band with a cyan edge sweeps across the screen.
+- The old `LobbyTheme` keys are untouched (also used by `BM21RocketHUD`). Backup: `ServerStorage.LobbyBeforeColorA`.
+- Tested in Play: home → map → back → map → SQUAD → back → SQUAD → START reaches the match, no errors.
+- **Impact:** none for the friend. `BM21RocketHUD` colours unchanged.
+
 ## 2026-12-03 (v664) — SQUAD screen in the same tactical HUD style
 - Lobby → PLAY → NEXT → **SQUAD** now matches the new map screen: navy, cyan lines, orange for START / selected.
 - New: **BRIEFING** readout next to START (target, difficulty, units / skills / defense equipped, loadout — live),

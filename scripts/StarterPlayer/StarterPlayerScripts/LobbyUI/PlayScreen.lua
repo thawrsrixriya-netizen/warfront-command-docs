@@ -14,17 +14,8 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Map = require(ReplicatedStorage:WaitForChild("LobbyMapConfig"))
 
-local rgb = Color3.fromRGB
-local C = {
-	Bg = rgb(6, 15, 23), BgB = rgb(10, 24, 35),
-	Sea = rgb(8, 20, 30), Land = rgb(12, 33, 46),
-	Contour = rgb(58, 176, 198), Coast = rgb(130, 230, 244), Depth = rgb(38, 104, 124),
-	Grid = rgb(54, 136, 156), River = rgb(70, 140, 214), Road = rgb(110, 184, 200),
-	Cyan = rgb(98, 216, 234), CyanDim = rgb(44, 108, 126),
-	Orange = rgb(244, 112, 56), OrangeDim = rgb(140, 66, 38),
-	Panel = rgb(8, 21, 31), PanelHi = rgb(15, 35, 49),
-	Text = rgb(222, 244, 248), Muted = rgb(100, 138, 148), Ok = rgb(110, 230, 150),
-}
+-- colours: ReplicatedStorage.LobbyTheme.Hud (shared by every lobby page)
+local C = require(ReplicatedStorage:WaitForChild("LobbyTheme")).Hud
 local MONO = Enum.Font.Code
 local LEFT, RIGHT, TOP, BOTTOM = 300, 400, 92, 78
 

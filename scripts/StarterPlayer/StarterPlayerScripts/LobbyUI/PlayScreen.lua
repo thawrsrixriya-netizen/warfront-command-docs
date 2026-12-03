@@ -70,7 +70,7 @@ local function label(parent, props)
 	return new("TextLabel", props, parent)
 end
 local function header(parent, y, text)
-	label(parent, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 14), TextSize = 12, TextColor3 = C.Cyan, Text = text })
+	label(parent, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 14), TextSize = 12, TextColor3 = C.Text, Text = text })
 	new("Frame", { Position = UDim2.fromOffset(0, y + 16), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.CyanDim, BorderSizePixel = 0 }, parent)
 	new("Frame", { Position = UDim2.fromOffset(0, y + 15), Size = UDim2.fromOffset(24, 3), BackgroundColor3 = C.Orange, BorderSizePixel = 0 }, parent)
 end
@@ -172,17 +172,8 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	hatch(top, { Name = "Hatch", Position = UDim2.fromOffset(460, 30), Size = UDim2.fromOffset(120, 12) }, C.Orange, 0.15)
 	new("Frame", { Name = "Rule", Position = UDim2.new(0, 24, 0, TOP - 14), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = C.CyanDim, BorderSizePixel = 0 }, top)
 	new("Frame", { Name = "RuleAccent", Position = UDim2.new(0, 24, 0, TOP - 15), Size = UDim2.fromOffset(90, 3), BackgroundColor3 = C.Cyan, BorderSizePixel = 0 }, top)
-	local back = new("TextButton", { Name = "Back", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 18), Size = UDim2.fromOffset(150, 44), BackgroundColor3 = C.Panel, BorderSizePixel = 0, Font = Enum.Font.GothamBlack, TextSize = 20, TextColor3 = C.Text, Text = "BACK", AutoButtonColor = false, ZIndex = 5 }, root)
-	local backStroke = new("UIStroke", { Color = C.Edge, Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, back)
-	brackets(back, C.Cyan, 8, 2, 3)
-	back.MouseEnter:Connect(function()
-		tween(back, 0.12, { BackgroundColor3 = C.PanelHi })
-		tween(backStroke, 0.12, { Transparency = 0, Thickness = 2 })
-	end)
-	back.MouseLeave:Connect(function()
-		tween(back, 0.12, { BackgroundColor3 = C.Panel })
-		tween(backStroke, 0.12, { Transparency = 0.3, Thickness = 1 })
-	end)
+	local HudButton = require(script.Parent:WaitForChild("HudButton"))
+	local back = HudButton.new(root, { Name = "Back", Kind = "Secondary", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 14), Size = UDim2.fromOffset(180, 52), Title = "BACK", Icon = "\u{00AB}" }).Button
 
 	------------------------------------------------------------ the map viewport (centre)
 	local view = new("TextButton", { Name = "Map", Text = "", AutoButtonColor = false, Position = UDim2.new(0, LEFT, 0, TOP), Size = UDim2.new(1, -(LEFT + RIGHT), 1, -(TOP + BOTTOM)), BackgroundColor3 = C.Sea, BorderSizePixel = 0, ClipsDescendants = true }, root)
@@ -391,8 +382,10 @@ function PlayScreen.new(parentGui, onBack, onNext)
 
 	------------------------------------------------------------ left column: globe, radar, signal, cursor readout
 	local left = new("Frame", { Name = "LeftColumn", Position = UDim2.new(0, 24, 0, TOP), Size = UDim2.new(0, LEFT - 64, 1, -(TOP + BOTTOM)), BackgroundTransparency = 1 }, root)
+	local leftCard = new("Frame", { Name = "Card", Position = UDim2.fromOffset(-12, -10), Size = UDim2.new(1, 24, 1, 20), BackgroundColor3 = C.Bg, BorderSizePixel = 0, ZIndex = 0 }, left)
+	new("UIStroke", { Color = C.Edge, Thickness = 1, Transparency = 0.55 }, leftCard)
 	header(left, 0, "THEATER")
-	local globe = new("Frame", { Name = "Globe", Position = UDim2.fromOffset(0, 28), Size = UDim2.fromOffset(110, 110), BackgroundColor3 = C.Panel, BorderSizePixel = 0 }, left)
+	local globe = new("Frame", { Name = "Globe", Position = UDim2.fromOffset(0, 28), Size = UDim2.fromOffset(110, 110), BackgroundColor3 = C.PanelHi, BorderSizePixel = 0 }, left)
 	round(globe)
 	new("UIStroke", { Color = C.Edge, Thickness = 1.5, Transparency = 0.1 }, globe)
 	local meridians = {}
@@ -420,7 +413,7 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	label(left, { Position = UDim2.fromOffset(124, 98), Size = UDim2.fromOffset(120, 18), Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = C.Text, Text = string.format("%d / %d OPEN", playable, #Map.Locations) })
 
 	header(left, 156, "SECTOR SCAN")
-	local radar = new("Frame", { Name = "Radar", Position = UDim2.fromOffset(0, 184), Size = UDim2.fromOffset(130, 130), BackgroundColor3 = C.Panel, BorderSizePixel = 0, ClipsDescendants = true }, left)
+	local radar = new("Frame", { Name = "Radar", Position = UDim2.fromOffset(0, 184), Size = UDim2.fromOffset(130, 130), BackgroundColor3 = C.PanelHi, BorderSizePixel = 0, ClipsDescendants = true }, left)
 	round(radar)
 	new("UIStroke", { Color = C.Edge, Thickness = 1.5, Transparency = 0.1 }, radar)
 	for _, s in ipairs({ 0.66, 0.33 }) do
@@ -430,12 +423,12 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	end
 	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.Cyan, BackgroundTransparency = 0.7, BorderSizePixel = 0 }, radar)
 	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.Cyan, BackgroundTransparency = 0.7, BorderSizePixel = 0 }, radar)
-	local sweep = new("Frame", { Name = "Sweep", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = C.Cyan, BorderSizePixel = 0 }, radar)
+	local sweep = new("Frame", { Name = "Sweep", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = C.Edge, BorderSizePixel = 0 }, radar)
 	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(0.501, 0.6), NumberSequenceKeypoint.new(1, 0) }) }, sweep)
 	-- blips = the battlefields, placed like on the map
 	local blips = {}
 	for _, loc in ipairs(Map.Locations) do
-		local b = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.12 + loc.Pos[1] * 0.9, 0.08 + loc.Pos[2] * 0.85), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = loc.Playable and C.Orange or C.Cyan, BackgroundTransparency = 0.6, BorderSizePixel = 0 }, radar)
+		local b = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.12 + loc.Pos[1] * 0.9, 0.08 + loc.Pos[2] * 0.85), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = loc.Playable and C.Orange or C.Edge, BackgroundTransparency = 0.6, BorderSizePixel = 0 }, radar)
 		round(b)
 		table.insert(blips, b)
 	end
@@ -448,7 +441,7 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	local barsBox = new("Frame", { Name = "Signal", Position = UDim2.fromOffset(0, 356), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1 }, left)
 	local bars = {}
 	for i = 1, 16 do
-		bars[i] = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) / 16, 0, 1, 0), Size = UDim2.new(1 / 16, -3, 0.5, 0), BackgroundColor3 = i % 5 == 0 and C.Orange or C.Cyan, BackgroundTransparency = 0.25, BorderSizePixel = 0 }, barsBox)
+		bars[i] = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) / 16, 0, 1, 0), Size = UDim2.new(1 / 16, -3, 0.5, 0), BackgroundColor3 = i % 5 == 0 and C.Orange or (i % 2 == 0 and C.Edge or C.Cyan), BackgroundTransparency = 0.25, BorderSizePixel = 0 }, barsBox)
 	end
 
 	header(left, 412, "CURSOR")
@@ -485,29 +478,14 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	end
 	local empty = label(panel, { Name = "Empty", Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 1, -30), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Muted, Text = "NO AREA SELECTED\n\nCLICK A MARKER ON THE MAP" })
 
-	local nextBtn = new("TextButton", { Name = "Next", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 104), BackgroundColor3 = C.Panel, BorderSizePixel = 0, Text = "", AutoButtonColor = false, ZIndex = 5 }, right)
-	local nextStroke = new("UIStroke", { Color = C.Edge, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, nextBtn)
-	brackets(nextBtn, C.Cyan, 12, 2, 4)
-	local nextScale = new("UIScale", {}, nextBtn)
-	local nextText = label(nextBtn, { Name = "Label", Size = UDim2.new(1, 0, 1, -18), Font = Enum.Font.GothamBlack, TextSize = 40, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Muted, Text = "NEXT  \u{00BB}", ZIndex = 5 })
-	local nextHint = label(nextBtn, { Name = "Hint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, 0, 0, 14), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Muted, Text = "SELECT A BATTLEFIELD", ZIndex = 5 })
+	local nextHB = HudButton.new(right, { Name = "Next", Kind = "Primary", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 96), Title = "NEXT", Sub = "SELECT A BATTLEFIELD", Icon = "\u{25B6}", Enabled = false })
+	local nextBtn = nextHB.Button
 	local function setNext(enabled)
-		nextBtn:SetAttribute("Enabled", enabled)
-		nextBtn.BackgroundColor3 = enabled and C.Orange or C.Panel
-		nextText.TextColor3 = enabled and C.Bg or C.Muted
-		nextStroke.Color = enabled and C.Orange or C.Edge
-		nextStroke.Transparency = enabled and 0 or 0.6
-		nextHint.TextColor3 = enabled and C.Bg or C.Muted
-		nextHint.Text = enabled and "DEPLOY TO SQUAD SETUP" or (selected and "LOCKED - COMING SOON" or "SELECT A BATTLEFIELD")
+		nextHB:SetEnabled(enabled)
+		nextHB:SetSub(enabled and "DEPLOY TO SQUAD SETUP" or (selected and "LOCKED - COMING SOON" or "SELECT A BATTLEFIELD"))
 		bottomText.Text = enabled and ("> TARGET LOCKED: " .. string.upper(selected.Name)) or (selected and "> AREA LOCKED - COMING SOON" or "> SELECT A BATTLEFIELD")
 		bottomText.TextColor3 = enabled and C.Orange or C.Cyan
 	end
-	nextBtn.MouseEnter:Connect(function()
-		tween(nextScale, 0.14, { Scale = nextBtn:GetAttribute("Enabled") and 1.04 or 1 })
-	end)
-	nextBtn.MouseLeave:Connect(function()
-		tween(nextScale, 0.14, { Scale = 1 })
-	end)
 	nextBtn.Activated:Connect(function()
 		if nextBtn:GetAttribute("Enabled") and selected and onNext then
 			onNext(selected)

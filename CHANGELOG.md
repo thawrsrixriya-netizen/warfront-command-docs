@@ -6,6 +6,16 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v669) — NEXT / START / BACK look like PLAY; black-white touch on the map's left column
+- New shared module `StarterPlayerScripts.LobbyUI.HudButton`: the home page PLAY look (gold gradient, stripes, black
+  round icon, small line + big italic title, corner marks, hover grow + thick white edge).
+- PLAY map: **NEXT** (gold when a playable place is selected, otherwise dark with the reason) and **BACK** (dark,
+  gold strip). SQUAD: **START** (gold with ≥1 unit) and **BACK**. Clicks / behaviour unchanged.
+- Map left column: black card with a white edge, white headings, white radar sweep / blips, white + gold signal bars.
+- Backup: `ServerStorage.LobbyBeforeHudButton`.
+- Tested in Play: home → map → SQUAD → back → back → map → SQUAD → START reaches the match, no errors.
+- **Impact:** none for the friend.
+
 ## 2026-12-03 (v666–667) — Lobby colours: gold + white + black
 - Owner's request: gold as the main colour instead of cyan, white edges, black in the middle. All three lobby pages
   (home, PLAY map, SQUAD) changed together through `LobbyTheme.Hud`.

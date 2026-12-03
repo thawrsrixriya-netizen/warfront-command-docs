@@ -130,17 +130,8 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	hatch(top, { Name = "Hatch", Position = UDim2.fromOffset(460, 30), Size = UDim2.fromOffset(120, 12) }, C.Orange, 0.15)
 	new("Frame", { Name = "Rule", Position = UDim2.new(0, 24, 0, TOP - 14), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = C.CyanDim, BorderSizePixel = 0 }, top)
 	new("Frame", { Name = "RuleAccent", Position = UDim2.new(0, 24, 0, TOP - 15), Size = UDim2.fromOffset(90, 3), BackgroundColor3 = C.Cyan, BorderSizePixel = 0 }, top)
-	local back = new("TextButton", { Name = "Back", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 18), Size = UDim2.fromOffset(150, 44), BackgroundColor3 = C.Panel, BorderSizePixel = 0, Font = Enum.Font.GothamBlack, TextSize = 20, TextColor3 = C.Text, Text = "BACK", AutoButtonColor = false, ZIndex = 5 }, root)
-	local backStroke = stroke(back, C.Edge, 0.3)
-	brackets(back, C.Cyan, 8, 2, 3)
-	back.MouseEnter:Connect(function()
-		tween(back, 0.12, { BackgroundColor3 = C.PanelHi })
-		tween(backStroke, 0.12, { Transparency = 0, Thickness = 2 })
-	end)
-	back.MouseLeave:Connect(function()
-		tween(back, 0.12, { BackgroundColor3 = C.Panel })
-		tween(backStroke, 0.12, { Transparency = 0.3, Thickness = 1 })
-	end)
+	local HudButton = require(script.Parent:WaitForChild("HudButton"))
+	local back = HudButton.new(root, { Name = "Back", Kind = "Secondary", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 14), Size = UDim2.fromOffset(180, 52), Title = "BACK", Icon = "\u{00AB}" }).Button
 	back.Activated:Connect(function()
 		if onBack then
 			onBack()
@@ -190,26 +181,14 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	end
 
 	------------------------------------------------------------ START
-	local start = new("TextButton", { Name = "Start", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.fromOffset(320, 84), BackgroundColor3 = C.Orange, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, upper)
-	local startStroke = stroke(start, C.Orange, 0, 1)
-	brackets(start, C.Orange, 12, 2, 4)
-	local startScale = new("UIScale", {}, start)
-	local startText = label(start, { Size = UDim2.new(1, 0, 1, -16), Font = Enum.Font.GothamBlack, TextSize = 38, TextColor3 = C.Bg, Text = "START  \u{00BB}" })
-	local startHint = label(start, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, 0, 0, 14), Font = MONO, TextSize = 12, TextColor3 = C.Bg, Text = "" })
-	start.MouseEnter:Connect(function()
-		tween(startScale, 0.14, { Scale = #state.Units > 0 and 1.04 or 1 })
-	end)
-	start.MouseLeave:Connect(function()
-		tween(startScale, 0.14, { Scale = 1 })
-	end)
+	local startHB = HudButton.new(upper, { Name = "Start", Kind = "Primary", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -6), Size = UDim2.fromOffset(320, 84), Title = "START", Sub = "", Icon = "\u{25B6}" })
+	local start = startHB.Button
 	local starting = false
 	start.Activated:Connect(function()
 		if starting or #state.Units == 0 then
 			return
 		end
 		starting = true
-		startScale.Scale = 0.92
-		tween(startScale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 		if onStart then
 			onStart(state)
 		end
@@ -495,12 +474,8 @@ function SquadScreen.new(parentGui, onBack, onStart)
 		end
 		-- START + briefing
 		local ready = #state.Units > 0
-		start.BackgroundColor3 = ready and C.Orange or C.Panel
-		startStroke.Color = ready and C.Orange or C.Edge
-		startStroke.Transparency = ready and 0 or 0.6
-		startText.TextColor3 = ready and C.Bg or C.Muted
-		startHint.TextColor3 = ready and C.Bg or C.Orange
-		startHint.Text = ready and ("DEPLOY  //  " .. (state.Difficulty and string.upper(state.Difficulty) or "")) or "ADD AT LEAST 1 UNIT"
+		startHB:SetEnabled(ready)
+		startHB:SetSub(ready and ("DEPLOY  //  " .. (state.Difficulty and string.upper(state.Difficulty) or "")) or "ADD AT LEAST 1 UNIT")
 		briefRows.TARGET.Text = state.Location and string.upper(state.Location.Name) or "--"
 		briefRows.DIFFICULTY.Text = state.Difficulty and string.upper(state.Difficulty) or "--"
 		briefRows.UNITS.Text = string.format("%d/%d  %s", #state.Units, Items.UnitSlots, names(state.Units))

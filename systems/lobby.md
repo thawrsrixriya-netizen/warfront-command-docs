@@ -32,6 +32,12 @@ player sees on join, drawn over the match.
   gold, `Orange` = bright gold, `Edge` = white). The old keys at the top of `LobbyTheme` stay for `BM21RocketHUD`.
 - **Page change wipe:** PLAY, BACK and NEXT play a short wipe (black band with a gold edge sweeps left → right, ~0.5 s);
   the pages swap while it covers the screen.
+- **Buttons (since v669):** NEXT, START and BACK use the shared module `LobbyUI.HudButton` — the same look as the
+  home page PLAY button (bright gold gradient, stripes, black round icon, small line above a big italic title, gold
+  corner marks; hover grows with a thick white edge). NEXT / START are "Primary" (gold when usable, dark + muted text
+  otherwise); BACK is "Secondary" (dark, gold strip, like UNIT / SHOP). API in the module header.
+- **Map left column (since v669):** black card with a white edge behind globe / radar / signal / cursor; white
+  headings, white radar sweep and blips, signal bars mixed white and gold.
 ## PLAY screen (battlefield map) — `LobbyUI.PlayScreen` (child module) + `ReplicatedStorage.LobbyMapConfig`
 **Tactical HUD style since 2026-12-03 (v663)**, colours from `LobbyTheme.Hud` (gold + white + black since v666; was cyan + orange).
 Backup of the old version: `ServerStorage.PlayScreenBeforeHUD`.

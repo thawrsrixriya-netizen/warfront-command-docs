@@ -6,6 +6,11 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v581) — CLEAR ALL TEST BOTS button
+- Red **CLEAR ALL TEST BOTS** button on top of the bot test buttons (admins only): removes everything in
+  `Workspace.TestBots` (`Remotes.BotTest:FireServer("Clear")`). Tested: 4 bots → 0, no errors.
+- **Impact:** none.
+
 ## 2026-12-03 (v580) — Test tools: spawn bots; loadout points 9999
 - Admins only: four buttons above "SHOOT DOWN (TEST)": **BOT: NORMAL**, **BOT: INVINCIBLE**, **BOT: SHOOTER**,
   **BOT: SHOOTER INVINCIBLE**. Press one, then click the ground to place bots (keep clicking for more); X / Esc /

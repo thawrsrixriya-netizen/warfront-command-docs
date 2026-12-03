@@ -65,6 +65,26 @@ for i, def in ipairs(list) do
 	end)
 end
 
+-- CLEAR: removes every test bot (top of the stack)
+do
+	local b = Instance.new("TextButton")
+	b.Name = "ClearBots"
+	b.AnchorPoint = Vector2.new(0, 1)
+	b.Position = UDim2.new(0, 16, 1, -108 - 36 * (#list + 1))
+	b.Size = UDim2.fromOffset(200, 32)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 12
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.BackgroundColor3 = Color3.fromRGB(150, 45, 40)
+	b.Text = "CLEAR ALL TEST BOTS"
+	b.Parent = gui
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+	b.Activated:Connect(function()
+		InputMode.blockClicks(0.25)
+		remote:FireServer("Clear")
+	end)
+end
+
 -- hidden while the lobby is open
 local function updateVisible() gui.Enabled = player:GetAttribute("InLobby") ~= true end
 updateVisible()

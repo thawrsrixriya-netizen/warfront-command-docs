@@ -6,6 +6,15 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v624) — Lobby scene fix: hair and rocket flames stay in place
+- In the friend's Grad rocket scene (the lobby background) the soldier's hair (`Handle`) and 18 flame / smoke decal
+  parts (`Part`, flat planes with a Back-face Decal) were **not anchored**, so they fell over when the game started:
+  the hair dropped off and the yellow rocket flames vanished in Play (they only looked right in Edit).
+- Fix (positions unchanged): the hair is welded to the soldier's head (`HairWeld`, WeldConstraint, CanCollide off),
+  the 18 decal parts are anchored. Checked in Play: hair stays, flames show behind the rockets.
+- **Impact:** for the friend — decorative parts in scenes must be anchored (or welded to something anchored),
+  otherwise they fall when the game runs. The flame decals are one-sided: they show only from the camera side.
+
 ## 2026-12-03 (v623) — Lobby home page: live 3D map background
 - The home page now shows **the real map live** behind the menu: the camera looks at the friend's BM-21 Grad rocket
   scene. Camera and menu drift with the mouse; hovering a button makes it grow with a white outline.

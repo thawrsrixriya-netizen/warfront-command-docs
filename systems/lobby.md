@@ -75,3 +75,5 @@ player sees on join, drawn over the match.
   the place (they are the lobby background).
 - New full-screen ScreenGuis are hidden while the lobby is open; give a loading screen DisplayOrder above 50 if it
   must show over the lobby.
+- Every decorative part in that scene must stay **anchored** (or welded to an anchored part); loose parts fall when the
+  game runs (v624 fixed the hair and 18 flame/smoke decal parts).

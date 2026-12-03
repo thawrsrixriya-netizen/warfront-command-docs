@@ -107,4 +107,4 @@ selected). Backup of the old version: `ServerStorage.SquadScreenBeforeHUD`. Beha
 - New full-screen ScreenGuis are hidden while the lobby is open; give a loading screen DisplayOrder above 50 if it
   must show over the lobby.
 - Every decorative part in that scene must stay **anchored** (or welded to an anchored part); loose parts fall when the
-  game runs (v624 fixed the hair and 18 flame/smoke decal parts).
+  game runs (v624 fixed the hair and 18 flame/smoke decal parts; v676 the blood decal of the new soldier look).

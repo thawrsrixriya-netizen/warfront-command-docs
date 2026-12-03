@@ -6,6 +6,15 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v676) — Lobby scene: friend's new soldier look kept in place
+- The friend updated the soldier in the Grad scene (lobby background): new face, blood on the bandage. The scene
+  parts are now loose in Workspace (ungrouped).
+- One new part (the blood decal on the bandage) was **not anchored**, so it would fall in Play. It is anchored now
+  (position unchanged). Checked in Play up close: face, blood, radio and hair all stay; no loose parts near the
+  soldier.
+- **Impact:** for the friend — anchor every decorative part in the lobby scene (or weld it to something anchored).
+  Keep the scene where it is (the lobby camera `LobbyTheme.HomeCamera` points at it).
+
 ## 2026-12-03 (v675) — PLAY map: cross-hair follows the mouse exactly
 - Bug: the two cross-hair lines on the map sat ~58 px below the mouse (and the CURSOR grid / elevation readout used
   the same wrong point). Cause: `UserInputService:GetMouseLocation()` counts the top bar (GuiInset) but GUI

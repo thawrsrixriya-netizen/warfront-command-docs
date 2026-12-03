@@ -6,6 +6,17 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v663) — PLAY map screen redrawn as a tactical HUD
+- Lobby → PLAY now looks like a military HUD (owner's reference picture): dark navy, **cyan topographic contour
+  lines** on the Velmoria map, orange for the selected place. Same island, names, markers and weather data.
+- Left column: globe, radar, signal bars and a live cursor readout (grid / elevation / land-sea). Right column: TARGET
+  AREA panel (name, status, picture, info, weather) + **NEXT »** (orange when playable).
+- Animation: columns slide in and the contour lines draw in when the screen opens, a scan line sweeps the map, and
+  the map drifts with the mouse.
+- Contour hills come from `LobbyMapConfig.Mountains`. Backup: `ServerStorage.PlayScreenBeforeHUD`.
+- Tested in Play: draws in, ~4,300 contour line Frames at 60 fps, Dolvin → NEXT opens SQUAD, no errors.
+- **Impact:** none for the friend (owner's lobby screen). `PlayScreen.new / Open / Close / Selected` unchanged.
+
 ## 2026-12-03 (v624) — Lobby scene fix: hair and rocket flames stay in place
 - In the friend's Grad rocket scene (the lobby background) the soldier's hair (`Handle`) and 18 flame / smoke decal
   parts (`Part`, flat planes with a Back-face Decal) were **not anchored**, so they fell over when the game started:

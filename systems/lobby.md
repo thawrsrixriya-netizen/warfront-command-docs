@@ -27,16 +27,29 @@ player sees on join, drawn over the match.
   are left alone. On close the camera goes back to the character (`Custom`, FOV restored).
 - Backup of the old 2D home page: `ServerStorage.LobbyBefore3DHome`.
 ## PLAY screen (battlefield map) — `LobbyUI.PlayScreen` (child module) + `ReplicatedStorage.LobbyMapConfig`
-- PLAY opens a full-screen **country map** of the fictional country **Velmoria** (placeholder names): dark
-  topographic style — land, islands, mountain relief, rivers, dashed roads, coordinate grid, sea name.
-- **Markers** (diamond + underlined name) = battlefields. Today only **Dolvin Village** (the current match map) is
-  playable; the other 5 show `LOCKED`.
-- Click a marker → it turns red, a red line runs to the **right panel**: name, status (AVAILABLE / LOCKED),
-  picture placeholder (`Image` in the config, empty for now), short info, and a **4-slot weather forecast**
-  (RAIN, FOG, DAY, NIGHT; possible weather lit, the rest dimmed). Forecast only — players cannot pick weather.
-  Planned: weather buffs/nerfs units (e.g. night = shorter sight, day = longer sight).
-- **NEXT** (bottom right) turns red for a playable place and opens the SQUAD screen. **BACK** (top right) returns to the menu.
-- Edit names, positions, coastline, mountains, rivers, roads and weather in `LobbyMapConfig` (owner's file).
+**Tactical HUD style since 2026-12-03 (v663):** dark navy, cyan lines, orange for the selected place / warnings.
+Backup of the old version: `ServerStorage.PlayScreenBeforeHUD`.
+- **Top bar:** `MAP` title, "OPERATIONS MAP // THEATER: VELMORIA", orange hatching, **BACK** (top right).
+- **Centre = the map** (between the two columns, with corner marks, A–I / 10–90 coordinates and a cross-hair that
+  follows the mouse):
+  - land of the fictional country **Velmoria** (coastline + islands from `LobbyMapConfig`);
+  - **topographic contour lines**: a height field = `LobbyMapConfig.Mountains` (bumps) + noise, rising from the coast;
+    marching squares turns it into lines (every 4th line brighter). The bright line is the coast; 3 faint lines in
+    the sea follow the coast (depth). Rebuilt when the screen size changes (~4,300 thin Frames, 60 fps in Studio);
+  - grid every 10 % with small + marks, rivers (blue), dashed roads, country / sea names;
+  - **markers** (square + name + `[ AVAILABLE ]` / `[ LOCKED ]`). Only **Dolvin Village** is playable.
+- **Left column:** rotating globe + REGION / BATTLEFIELDS (open / total, from the config), radar with a sweep and one
+  blip per battlefield, signal bars (decoration), and a live **CURSOR** readout (grid square, elevation from the
+  height field, LAND / SEA).
+- **Right column:** **TARGET AREA** panel — empty text until a marker is clicked, then name, grid code, status chip
+  (AVAILABLE green / LOCKED orange), picture (`Image` in the config, empty = `[ NO IMAGE ]`), info text and the
+  4-slot **weather forecast** (possible weather lit, the rest dimmed; forecast only). Under it **NEXT »**: orange when a
+  playable place is selected → SQUAD screen; otherwise grey with the reason.
+- An orange line runs from the selected marker to the panel; the selected marker pulses an orange ring.
+- **Animation:** on open the columns slide in and the contour lines draw in level by level; a scan line sweeps the map
+  every 6 s; the map (more) and the columns (less) drift with the mouse.
+- Edit names, positions, coastline, mountains (= contour hills), rivers, roads and weather in `LobbyMapConfig`.
+- The SQUAD screen still uses the old sand style.
 
 ## SQUAD screen (after NEXT) — `LobbyUI.SquadScreen` + `ReplicatedStorage.LobbyItemsConfig`
 - Top: the player's avatar (tall box), a "+" box for PLAYER 2 (invite — soon), **START** (red; with at least one unit it starts the match, see below)

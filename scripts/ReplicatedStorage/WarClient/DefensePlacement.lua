@@ -20,6 +20,19 @@ local remote = RS:WaitForChild("Remotes"):WaitForChild("DefenseCommand")
 local Templates = RS:WaitForChild("DefenseTemplates")
 
 local MODE = "DefensePlace"
+local HMGCFG = require(RS.DefenseConfig).HMG
+
+-- heavy MG nests (owner 2026-12-03): a placed Model with attribute Placed = "HMG"
+local function hmgOf(inst)
+	while inst and inst ~= workspace do
+		if inst:IsA("Model") and inst:GetAttribute("Placed") == "HMG" then return inst end
+		inst = inst.Parent
+	end
+	return nil
+end
+local function setGhost(ghost, cf)
+	if ghost:IsA("Model") then ghost:PivotTo(cf) else ghost.CFrame = cf end
+end
 local ROTATE_SPEED = 150 -- degrees per second while Q / E is held
 local CONFIRM_SECONDS = 3
 local GREEN, RED, WHITE = Color3.fromRGB(90, 220, 120), Color3.fromRGB(255, 80, 70), Color3.new(1, 1, 1)
@@ -86,9 +99,15 @@ function M.start(kind)
 	end)
 	local ghost = template:Clone()
 	ghost.Name = "DefenseGhost"
-	ghost.Anchored, ghost.CanCollide, ghost.CanQuery, ghost.CanTouch = true, false, false, false
-	ghost.Transparency = 0.4
-	ghost.CastShadow = false
+	local parts = ghost:IsA("BasePart") and { ghost } or {}
+	if not ghost:IsA("BasePart") then
+		for _, d in ipairs(ghost:GetDescendants()) do if d:IsA("BasePart") then table.insert(parts, d) end end
+	end
+	for _, p in ipairs(parts) do
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		if p.Transparency < 1 then p.Transparency = math.max(p.Transparency, 0.4) end
+		p.CastShadow = false
+	end
 	local light = Instance.new("SelectionBox") -- green = can place, red = cannot
 	light.LineThickness = 0.06
 	light.SurfaceTransparency = 0.75
@@ -96,7 +115,7 @@ function M.start(kind)
 	light.Parent = gui
 	ghost.Parent = workspace -- client-only preview (CanQuery off, so raycasts skip it)
 	local _, yaw = workspace.CurrentCamera.CFrame:ToOrientation()
-	placing = { Kind = kind, Def = def, Ghost = ghost, Light = light, Yaw = yaw, Size = template.Size }
+	placing = { Kind = kind, Def = def, Ghost = ghost, Light = light, Yaw = yaw, Size = template:IsA("Model") and template.PrimaryPart.Size or template.Size }
 	setHint(def.Name .. "   ·   hold Q / E rotate   ·   click to place   ·   X cancel")
 end
 
@@ -122,9 +141,9 @@ RunService.RenderStepped:Connect(function(dt)
 	if pos then cf, why = Check.fit(pos, placing.Yaw, placing.Size, exclude(placing.Ghost)) end
 	placing.CF = cf
 	if cf then
-		placing.Ghost.CFrame = cf
+		setGhost(placing.Ghost, cf)
 	elseif pos then
-		placing.Ghost.CFrame = CFrame.new(pos + Vector3.new(0, placing.Size.Y / 2, 0)) * CFrame.Angles(0, placing.Yaw, 0)
+		setGhost(placing.Ghost, CFrame.new(pos + Vector3.new(0, placing.Size.Y / 2, 0)) * CFrame.Angles(0, placing.Yaw, 0))
 	end
 	placing.Light.Color3 = cf and GREEN or RED
 	placing.Light.SurfaceColor3 = cf and GREEN or RED
@@ -177,6 +196,16 @@ local function refreshSelection()
 		sel.Action.Text, sel.Action.TextColor3 = main:GetAttribute("Placed") and "Another player's sandbags" or "Map sandbags", Color3.fromRGB(170, 170, 170)
 	elseif sel.Pending and os.clock() < sel.Pending then
 		sel.Action.Text, sel.Action.TextColor3 = "Press X again to REMOVE", RED
+	elseif sel.HMG then
+		sel.Pending = nil
+		local m = sel.HMG
+		local reloadUntil = m:GetAttribute("ReloadUntil")
+		local ammo = reloadUntil and string.format("RELOAD %ds", math.max(0, math.ceil(reloadUntil - workspace:GetServerTimeNow()))) or string.format("%d/%d", m:GetAttribute("Ammo") or 0, m:GetAttribute("AmmoMax") or 0)
+		if m:GetAttribute("Manned") then
+			sel.Action.Text, sel.Action.TextColor3 = ammo .. "  ·  Q/E turn  ·  G out  ·  X remove", WHITE
+		else
+			sel.Action.Text, sel.Action.TextColor3 = "EMPTY: soldiers + G, click it  ·  X remove", Color3.fromRGB(214, 192, 130)
+		end
 	else
 		sel.Pending = nil
 		sel.Action.Text, sel.Action.TextColor3 = "X  remove", WHITE
@@ -187,13 +216,14 @@ local function select(part)
 	M.deselect()
 	local id = part:GetAttribute("SandbagWall")
 	local parts = partsOf(id, part)
+	local hmgModel = hmgOf(part)
 	local marks = {}
 	if #parts == 1 then
 		local h = Instance.new("Highlight")
 		h.FillTransparency = 1
 		h.OutlineColor = WHITE
 		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-		h.Adornee = parts[1]
+		h.Adornee = hmgModel or parts[1]
 		h.Parent = gui
 		table.insert(marks, h)
 	else
@@ -212,7 +242,7 @@ local function select(part)
 	local board = Instance.new("Frame") -- screen panel that follows the wall (placed in refreshSelection)
 	board.Name = "WallInfo"
 	board.AnchorPoint = Vector2.new(0.5, 1)
-	board.Size = UDim2.fromOffset(170, 52)
+	board.Size = UDim2.fromOffset(hmgModel and 240 or 170, 52)
 	board.BackgroundTransparency = 1
 	board.Parent = gui
 	local bg = Instance.new("Frame")
@@ -234,7 +264,7 @@ local function select(part)
 		return t
 	end
 	local title = text(3, 16, 13, Enum.Font.GothamBlack)
-	title.Text = "SANDBAGS"
+	title.Text = hmgModel and "HEAVY MG" or "SANDBAGS"
 	local hpText = text(3, 16, 12, Enum.Font.GothamBold)
 	hpText.TextXAlignment = Enum.TextXAlignment.Right
 	local bar = Instance.new("Frame")
@@ -249,11 +279,82 @@ local function select(part)
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.Parent = bar
 	local action = text(31, 16, 12, Enum.Font.GothamBold)
-	sel = { Id = id, Parts = parts, Main = part, Top = top, Marks = marks, Board = board, Fill = fill, Hp = hpText, Action = action }
+	sel = { Id = id, Parts = parts, Main = part, Top = top, Marks = marks, Board = board, Fill = fill, Hp = hpText, Action = action, HMG = hmgModel }
 	refreshSelection()
 end
 
 RunService.RenderStepped:Connect(refreshSelection)
+
+-- [HMG] Q / E turns the selected nest's gun; its sight (dashed) and weapon arc (solid) are drawn on the ground
+local Dash = require(script.Parent:WaitForChild("DashPattern"))
+local lineFolder = Instance.new("Folder")
+lineFolder.Name = "HMGLines"
+lineFolder.Parent = workspace:FindFirstChild("ClientFX") or workspace
+local pool, used = {}, 0
+local function seg(a, b)
+	used += 1
+	local p = pool[used]
+	if not p then
+		p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material = Enum.Material.Neon
+		p.Color = WHITE
+		p.Parent = lineFolder
+		pool[used] = p
+	end
+	p.Transparency = 0.35
+	p.Size = Vector3.new(0.15, 0.025, math.max((b - a).Magnitude, 0.05))
+	p.CFrame = CFrame.lookAt((a + b) / 2, b)
+end
+local gp = RaycastParams.new()
+gp.FilterType = Enum.RaycastFilterType.Exclude
+local function ground(p)
+	gp.FilterDescendantsInstances = { lineFolder, workspace:FindFirstChild("CommandInfantry"), workspace:FindFirstChild("CommandTanks"), workspace:FindFirstChild("PlacedDefenses") }
+	local hit = workspace:Raycast(p + Vector3.new(0, 15, 0), Vector3.new(0, -70, 0), gp)
+	return Vector3.new(p.X, (hit and hit.Position.Y or p.Y) + 0.6, p.Z)
+end
+local function dirOf(yaw) return Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) end
+local function path(points, dashed)
+	local phase = 0
+	for i = 1, #points - 1 do
+		if dashed then phase = Dash.each(points[i], points[i + 1], phase, seg) else seg(points[i], points[i + 1]) end
+	end
+end
+local function cone(c, yaw, angle, range, dashed)
+	local half = math.rad(angle / 2)
+	for _, side in ipairs({ yaw + half, yaw - half }) do
+		local pts = {}
+		local n = math.clamp(math.ceil(range / 10), 1, 30)
+		for i = 0, n do table.insert(pts, ground(c + dirOf(side) * range * i / n)) end
+		path(pts, dashed)
+	end
+	local pts = {}
+	local n = math.clamp(math.ceil(2 * half * range / 10), 6, 80)
+	for i = 0, n do table.insert(pts, ground(c + dirOf(yaw + half - 2 * half * i / n) * range)) end
+	path(pts, dashed)
+end
+local swivelAt = 0
+RunService.RenderStepped:Connect(function()
+	used = 0
+	if sel and sel.HMG and sel.HMG.Parent and mine(sel.Main) then
+		local m = sel.HMG
+		local cf = m.PrimaryPart.CFrame
+		local _, baseYaw = cf:ToOrientation()
+		local yaw = baseYaw + math.rad(m:GetAttribute("GunYaw") or 0)
+		local c = cf.Position
+		cone(c, yaw, HMGCFG.Vision.Angle, HMGCFG.Vision.Range, true)
+		cone(c, yaw, HMGCFG.Zoom.Angle, HMGCFG.Zoom.Range, true)
+		cone(c, yaw, HMGCFG.Arc, HMGCFG.Range, false)
+		if InputMode.get() == nil and not InputMode.isTyping() and os.clock() - swivelAt >= 0.1 then
+			local dir = (UIS:IsKeyDown(Enum.KeyCode.Q) and 1 or 0) - (UIS:IsKeyDown(Enum.KeyCode.E) and 1 or 0)
+			if dir ~= 0 then
+				swivelAt = os.clock()
+				remote:FireServer("Swivel", sel.Id, dir)
+			end
+		end
+	end
+	for i = used + 1, #pool do pool[i].Transparency = 1 end
+end)
 
 ---------------------------------------------------------------- input
 UIS.InputBegan:Connect(function(input, processed)
@@ -277,6 +378,18 @@ UIS.InputBegan:Connect(function(input, processed)
 		if mode ~= nil or InputMode.clicksBlocked() then return end
 		local _, result = Aim.groundHit()
 		local part = result and result.Instance
+		local nest = part and hmgOf(part)
+		if part and not nest then -- clicking the gunner picks his gun
+			local unit = part:FindFirstAncestorOfClass("Model")
+			while unit and unit.Parent and unit.Parent ~= workspace and unit.Parent.Name ~= "CommandInfantry" do unit = unit.Parent:FindFirstAncestorOfClass("Model") or unit.Parent end
+			if unit and unit:IsA("Model") and unit:GetAttribute("ManningHMG") then
+				local folder = workspace:FindFirstChild("PlacedDefenses")
+				for _, m in ipairs(folder and folder:GetChildren() or {}) do
+					if m:GetAttribute("Placed") == "HMG" and (m:GetPivot().Position - unit:GetPivot().Position).Magnitude < 5 then nest = m end
+				end
+			end
+		end
+		if nest and nest:FindFirstChild("Wall") then part = nest.Wall end
 		if part and part:GetAttribute("SandbagWall") and part:GetAttribute("WallHealth") then
 			if not sel or sel.Main ~= part then select(part) end
 		else
@@ -284,6 +397,8 @@ UIS.InputBegan:Connect(function(input, processed)
 		end
 	elseif sel and key == Enum.KeyCode.Escape then
 		M.deselect()
+	elseif sel and sel.HMG and key == Enum.KeyCode.G and mode == nil and mine(sel.Main) then
+		remote:FireServer("Unman", sel.Id)
 	elseif sel and key == Enum.KeyCode.X and mode == nil and mine(sel.Main) then
 		if sel.Pending and os.clock() < sel.Pending then
 			remote:FireServer("Remove", sel.Id)

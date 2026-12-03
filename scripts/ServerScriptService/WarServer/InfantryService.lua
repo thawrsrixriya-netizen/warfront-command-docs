@@ -13,6 +13,7 @@ local TrenchCover=require(script.Parent.InfantryTrenchCover)
 local Overhead=require(RS.WarShared.InfantryOverhead)
 local Damage=require(script.Parent.Damage)
 local Ragdoll=require(script.Parent.InfantryRagdoll)
+local HMGService=require(script.Parent.HMGService) -- [SHARED:HMG] owner: soldiers manning a heavy MG nest
 -- [SHARED:Vision] BEGIN  (owner's vision/auto-fire system, see doc "To ChatGPT" rule 2.4; do not change or remove)
 local Vision=require(script.Parent.VisionService)
 local AutoFire=require(script.Parent.AutoFire)
@@ -88,7 +89,7 @@ local function spawnMember(player,p,yaw,slot,index)
  -- [SHARED:Vision] BEGIN  (owner's vision/auto-fire system, see doc "To ChatGPT" rule 2.4; do not change or remove)
  Vision.register(model,{Team="Player",Profile="Infantry",Group=player.UserId..":"..slot,
   GetYaw=function() return st.Yaw end,
-  GetEye=function() if st.Embarked then return nil end return st.Pos+Vector3.new(0,st.Prone and -0.6 or Vision.profile("Infantry").EyeHeight,0) end,
+  GetEye=function() if st.Embarked or (st.HMG and st.HMG.Phase=="Manned") then return nil end return st.Pos+Vector3.new(0,st.Prone and -0.6 or Vision.profile("Infantry").EyeHeight,0) end,
   OnAttacked=function(from) -- the whole squad turns toward the shooter
    for _,o in units do if o.Owner==st.Owner and o.Slot==st.Slot then AutoFire.alert(o,from) end end
   end})
@@ -218,7 +219,7 @@ function Service.Command(player,action,p,model,formationYawOverride)
  local members={} local center=Vector3.zero
  for unit,st in units do
   if st.Owner==player and st.Slot==leader.Slot and unit.Parent and st.Humanoid.Health>0 then
-   if not st.Embarked then Transport.cancel(st) table.insert(members,st) center+=st.Pos end
+   if not st.Embarked and not st.HMG then Transport.cancel(st) table.insert(members,st) center+=st.Pos end
   end
  end
  if #members==0 then return end center/=#members
@@ -303,6 +304,8 @@ function Service.Init()
    if st.Humanoid.Health<=0 then continue end
    if (st.Boarding or st.Embarked) and st.TrenchCover then TrenchCover.clear(st) Navigation.cancel(st) end
    if st.Embarked then Navigation.cancel(st) end
+   -- [SHARED:HMG] owner 2026-12-03: a soldier walking to / manning / leaving a heavy MG is driven by HMGService
+   if st.HMG then Navigation.cancel(st) if HMGService.step(st,dt) then continue end end
 
    if Transport.step(st,dt) then continue end
    TrenchCover.update(st)
@@ -384,4 +387,12 @@ function Service.Init()
   for model,st in units do if st.Owner==player then units[model]=nil model:Destroy() end end
  end)
 end
+-- [SHARED:HMG] BEGIN owner 2026-12-03: used by WarServer.HMGService
+function Service.state(model) return units[model] end
+function Service.squad(player,slot)
+ local list={}
+ for _,st in units do if st.Owner==player and st.Slot==slot and st.Model.Parent and st.Humanoid.Health>0 then table.insert(list,st) end end
+ return list
+end
+-- [SHARED:HMG] END
 return Service

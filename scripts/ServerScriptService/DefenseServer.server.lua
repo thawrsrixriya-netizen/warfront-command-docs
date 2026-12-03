@@ -8,6 +8,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local WarServer = script.Parent.WarServer
 local Sandbags = require(WarServer.SandbagService)
+local HMG = require(WarServer.HMGService) -- heavy MG nests (owner 2026-12-03)
 local Economy = require(WarServer.Economy)
 local Check = require(RS.WarShared.DefensePlacementCheck)
 local Placeable = require(RS.DefenseConfig).Placeable
@@ -37,16 +38,20 @@ local function finite(v)
 	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and math.abs(v.X) < 1e5 and math.abs(v.Y) < 1e5 and math.abs(v.Z) < 1e5
 end
 
-local function ownedCount(player)
+local function ownedCount(player, kind) -- per kind (Sandbags / HMG)
 	local n = 0
 	for _, p in ipairs(folder:GetChildren()) do
 		local w = Sandbags.get(p:GetAttribute("SandbagWall") or 0)
-		if p:GetAttribute("OwnerUserId") == player.UserId and w and not w.Broken then n += 1 end
+		if p:GetAttribute("OwnerUserId") == player.UserId and p:GetAttribute("Placed") == kind and w and not w.Broken then n += 1 end
 	end
 	return n
 end
 
 remote.OnServerEvent:Connect(function(player, action, a, b)
+	if action == "Man" or action == "Unman" or action == "Swivel" then -- heavy MG orders (own throttling)
+		HMG.command(player, action, a, b)
+		return
+	end
 	if os.clock() - (last[player] or 0) < 0.25 then return end
 	last[player] = os.clock()
 	if action == "Place" then
@@ -54,7 +59,7 @@ remote.OnServerEvent:Connect(function(player, action, a, b)
 		if not def or not price or typeof(b) ~= "CFrame" or not finite(b.Position) then return end
 		local template = Templates:FindFirstChild(def.Template)
 		if not template then return end
-		if ownedCount(player) >= def.MaxPerPlayer then
+		if ownedCount(player, a) >= def.MaxPerPlayer then
 			Economy.tell(player, string.format("Limit reached (%d %s)", def.MaxPerPlayer, def.Name))
 			return
 		end
@@ -64,18 +69,30 @@ remote.OnServerEvent:Connect(function(player, action, a, b)
 			return
 		end
 		local look = b.LookVector
-		local cf, why = Check.fit(b.Position, math.atan2(-look.X, -look.Z), template.Size, exclude())
+		local cf, why = Check.fit(b.Position, math.atan2(-look.X, -look.Z), template:IsA("Model") and template.PrimaryPart.Size or template.Size, exclude())
 		if not cf then
 			Economy.tell(player, why)
 			return
 		end
-		local part = template:Clone()
-		part.CFrame = cf
-		part.Anchored = true
-		part:SetAttribute("OwnerUserId", player.UserId)
-		part:SetAttribute("Placed", a)
-		part.Parent = folder
-		Sandbags.addMeshWall(part, def.Health)
+		local placed = template:Clone()
+		placed:SetAttribute("OwnerUserId", player.UserId)
+		placed:SetAttribute("Placed", a)
+		local wallPart = placed
+		if placed:IsA("Model") then -- e.g. HMG: Model with a sandbag "Wall" part that carries the health
+			placed:PivotTo(cf)
+			wallPart = placed:FindFirstChild("Wall")
+			wallPart:SetAttribute("OwnerUserId", player.UserId)
+			wallPart:SetAttribute("Placed", a)
+		else
+			placed.CFrame = cf
+			placed.Anchored = true
+		end
+		placed.Parent = folder
+		Sandbags.addMeshWall(wallPart, def.Health)
+		if placed:IsA("Model") then
+			placed:SetAttribute("SandbagWall", wallPart:GetAttribute("SandbagWall"))
+			if a == "HMG" then HMG.added(placed, player) end
+		end
 		Economy.add(player, -price.Cost)
 	elseif action == "Remove" then
 		if type(a) ~= "number" then return end
@@ -85,7 +102,10 @@ remote.OnServerEvent:Connect(function(player, action, a, b)
 			Economy.tell(player, "You can only remove your own sandbags")
 			return
 		end
+		local model = w.Mesh.Parent
+		if model and model:IsA("Model") and model.Parent == folder then HMG.removed(model) end
 		Sandbags.removeWall(w)
+		if model and model:IsA("Model") and model.Parent == folder then model:Destroy() end
 	end
 end)
 

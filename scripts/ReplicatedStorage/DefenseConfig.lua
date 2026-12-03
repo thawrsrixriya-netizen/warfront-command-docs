@@ -15,8 +15,24 @@ return {
 		MeshWallHealth = 300,
 	},
 	-- Defences the player buys in the SHOP and places (price: EconomyConfig.Defenses)
+	-- Heavy machine gun nest (owner 2026-12-03). Server: WarServer.HMGService. A soldier mans it with G.
+	HMG = {
+		Range = 250,        -- weapon range
+		Damage = 20,        -- per shot, single target
+		Interval = 0.6,     -- seconds between shots
+		Magazine = 200,
+		Reload = 10,        -- seconds
+		Arc = 100,          -- firing / sight cone centred on the gun (degrees)
+		Swivel = 30,        -- the gun turns at most this far left / right of the nest front
+		TurnSpeed = 60,     -- degrees per second
+		ManualTurnSpeed = 40, -- Q / E while the nest is selected
+		Vision = { Angle = 100, Range = 90 },
+		Zoom = { Angle = 20, Range = 220 },
+		EyeHeight = 1.4,
+	},
 	Placeable = {
 		Sandbags = { Name = "SANDBAGS", Template = "Sandbags", Health = 300, MaxPerPlayer = 20 },
+		HMG = { Name = "HEAVY MG", Template = "HMG", Health = 300, MaxPerPlayer = 5 }, -- sandbag front (health) + MG 131; needs 1 soldier (G)
 	},
 	EnemyRifleman = {
 		Tag = "EnemyShooter",   -- CollectionService tag on the bot model (copy the model to add more)

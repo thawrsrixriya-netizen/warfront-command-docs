@@ -58,3 +58,21 @@ Defenses belong to the owner since 2026-11-29 (see RULES.md §1). Numbers: `Repl
   Placed walls live in `Workspace.PlacedDefenses` (attributes `OwnerUserId`, `Placed`).
 - Every wall part has attributes `SandbagWall` (id), `WallHealth`, `WallMaxHealth`.
 - While placing, the InputMode is `DefensePlace`. Q / E / X are used only while placing or while a wall is selected.
+
+## Heavy machine gun (HMG) — `WarServer.HMGService` (started by `DefenseServer`)
+- SHOP → HEAVY MG → BUY: $200 (`EconomyConfig.Defenses.HMG`), max 5 per player, health 300
+  (`DefenseConfig.Placeable.HMG`). Placed with the same ghost as sandbags (Q / E rotate, click place).
+- Template `ReplicatedStorage.DefenseTemplates.HMG` (Model, PrimaryPart `Base`): `Wall` (sandbag mesh that carries the
+  health and gives normal sandbag cover), `MG131` (`machine` = tripod, `Gun` = turning part), attachments
+  `Base.GunMount`, `Base.GunnerSeat`, muzzle `HMGMuzzle`.
+- **Gunner:** select infantry → G → click your own gun: the nearest free soldier of that squad walks to the seat
+  (`ManningHMG = true`, state `st.HMG = {Phase = "Approach" | "Manned" | "Return"}`). Click the gun → G = out; he
+  walks back to his squad centre. Without a gunner the gun does nothing.
+- **Gun (`DefenseConfig.HMG`):** Range 250, Damage 20, Interval 0.6 s, Magazine 200, Reload 10 s, Arc 100°,
+  Swivel ±30°, TurnSpeed 60°/s, ManualTurnSpeed 40°/s (hold Q / E while selected). Targets: `TargetPriority.choose`
+  (centre base first) among seen enemies inside the arc with a clear shot.
+- **Sight:** the nest is a Vision viewer (`VisionProfile = "HMG"`) only while manned: cone 100° / 90 + zoom 20° / 220.
+- Attributes on the model: `Manned`, `Ammo`, `AmmoMax`, `ReloadUntil` (server time), `GunYaw` (degrees, relative),
+  `SandbagWall` (id of its wall).
+- Wall broken → gunner released, model removed after 4 s. X, X removes your own nest (no money back).
+- FX: `CombatFX` "Shell" with style `"MG"` from `HMGMuzzle`.

@@ -417,13 +417,16 @@ new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.Layou
 -- [Defense] SANDBAGS can be bought (owner's DefensePlacement); the others are still SOON
 local DefensePlacement = require(ReplicatedStorage:WaitForChild("WarClient"):WaitForChild("DefensePlacement"))
 local sandbagBuy = nil
+local hmgBuy = nil -- HEAVY MG card (owner 2026-12-03)
 for i, e in ipairs(EQUIPMENT) do
-	local price = e.Name == "SANDBAGS" and DefensePlacement.price("Sandbags")
+	local kind = (e.Name == "SANDBAGS" and "Sandbags") or (e.Name == "HEAVY MG" and "HMG") or nil
+	local price = kind and DefensePlacement.price(kind)
 	local _, b, status = card(i, e.Color, e.Name, e.Kind, e.Lines, price and ("$ " .. price) or ("$ " .. DASH), C.Money, shopPage)
 	if price then
 		b.Text = "BUY"
 		status.Text = "Q / E rotate  ·  click to place"
-		sandbagBuy = b
+		if kind == "Sandbags" then sandbagBuy = b end
+		if kind == "HMG" then hmgBuy = b end
 	else
 		b.Text = "SOON"
 		b.BackgroundColor3 = C.Grey
@@ -565,6 +568,12 @@ if sandbagBuy then
 	sandbagBuy.Activated:Connect(function()
 		setPage(nil)
 		DefensePlacement.start("Sandbags")
+	end)
+end
+if hmgBuy then
+	hmgBuy.Activated:Connect(function()
+		setPage(nil)
+		DefensePlacement.start("HMG")
 	end)
 end
 skillsBtn.Activated:Connect(function()

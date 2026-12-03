@@ -33,6 +33,14 @@ end
 -- [SHARED:Vision] END
 local Remote=RS.Remotes:WaitForChild("InfantryCommand")
 local Transport=RS.Remotes:WaitForChild("InfantryTransport")
+-- [SHARED:HMG] owner 2026-12-03: G (Enter) + click your heavy MG nest = one soldier of the squad mans it
+local DefenseCommand=RS.Remotes:WaitForChild("DefenseCommand")
+local function hmgOf(inst)
+ while inst and inst~=workspace do
+  if inst:IsA("Model") and inst:GetAttribute("Placed")=="HMG" then return inst end
+  inst=inst.Parent
+ end
+end
 local folder=workspace:WaitForChild("CommandInfantry")
 local template=RS:WaitForChild("InfantryPlacementVisual")
 local PLACE,CONTROL="InfantryPlace","InfantryControl"
@@ -319,6 +327,7 @@ stop.Activated:Connect(stopUnits)
 -- Selection-only virtual hit boxes; they never block bullets, sight or movement.
 local function selectionHit(result)
  local direct=fromHit(result)
+ if direct and direct:GetAttribute("ManningHMG") then direct=nil end -- [SHARED:HMG] a gunner is picked through his gun
  if direct then return direct end
  local ray=Aim.mouseRay()
  local best,bestT=nil,math.huge
@@ -326,7 +335,7 @@ local function selectionHit(result)
  for _,m in ipairs(folder:GetChildren()) do
   local root=m:FindFirstChild("HumanoidRootPart")
   local h=m:FindFirstChildOfClass("Humanoid")
-  if root and h and h.Health>0 and m:GetAttribute("OwnerUserId")==player.UserId and not m:GetAttribute("Embarked") then
+  if root and h and h.Health>0 and m:GetAttribute("OwnerUserId")==player.UserId and not m:GetAttribute("Embarked") and not m:GetAttribute("ManningHMG") then -- [SHARED:HMG]
    local cf=CFrame.new(root.Position)
    local origin=cf:PointToObjectSpace(ray.Origin)
    local direction=cf:VectorToObjectSpace(ray.Direction)
@@ -404,6 +413,13 @@ UIS.InputBegan:Connect(function(input,processed)
   InputMode.blockClicks(.3) watchPreview:Confirm() action=nil clearPreview() hint.Visible=false
  elseif mode==CONTROL and (action=="Board" or action=="Escort") then
   InputMode.blockClicks(.3)
+  local hmg=action=="Board" and hmgOf(result and result.Instance)
+  if hmg and hmg:GetAttribute("OwnerUserId")==player.UserId and selected[1] then
+   if hmg:GetAttribute("Manned") then message("This heavy MG is already manned",2) return end
+   DefenseCommand:FireServer("Man",hmg:GetAttribute("SandbagWall"),selected[1])
+   action=nil clearPreview() hint.Visible=false
+   return
+  end
   local tank=result and result.Instance
   while tank and tank~=workspace and not tank:GetAttribute("CommandTank") do tank=tank.Parent end
   if tank and tank~=workspace and tank:GetAttribute("OwnerUserId")==player.UserId and (action=="Escort" or tank:GetAttribute("VehicleType")==nil) then
@@ -503,6 +519,7 @@ RunService.RenderStepped:Connect(function(dt)
   local _,result=Aim.groundHit()
   local target=result and result.Instance
   while target and target~=workspace do
+   if action=="Board" and target:IsA("Model") and target:GetAttribute("Placed")=="HMG" then if target:GetAttribute("OwnerUserId")==player.UserId then hoveredTank=target end break end
    if target:IsA("Model") and target:GetAttribute("CommandTank") then
     if target:GetAttribute("OwnerUserId")==player.UserId and (action=="Escort" or target:GetAttribute("VehicleType")==nil) then hoveredTank=target end -- only the BMP carries infantry (not T-72 / BM-21)
     break

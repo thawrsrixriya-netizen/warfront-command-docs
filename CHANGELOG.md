@@ -6,6 +6,27 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v595) — Heavy machine gun (HMG) in the SHOP
+- SHOP → HEAVY MG → BUY (**$200**, max **5** per player, health **300** like bought sandbags). Placed like sandbags:
+  hold Q / E to rotate, click to place. Model: the MG 131 on a low sandbag wall
+  (`ReplicatedStorage.DefenseTemplates.HMG`).
+- It needs **one soldier**: select infantry → **G** (Enter) → click the gun. The nearest free soldier of that squad
+  runs to the seat and crouches behind the gun. To take him out: click the gun → **G**; he runs back to his squad.
+- While manned: sight **100° / 90** and zoom **20° / 220** (dashed), gun **250** range (solid), 100° arc.
+  Magazine 200, reload 10 s, 20 damage every 0.6 s, one target (base first, then nearest — `TargetPriority`).
+  The gun turns ±30° by itself toward targets; **hold Q / E** while the gun is selected turns its rest direction.
+- Click the gun (or its gunner): panel "HEAVY MG" with health, ammo / reload, and the lines on the ground.
+- When the wall breaks, the gunner is released and the nest disappears after 4 s.
+- New: `WarServer.HMGService`; numbers in `DefenseConfig.HMG`; price `EconomyConfig.Defenses.HMG`.
+  `Remotes.DefenseCommand` new actions `("Man", wallId, soldier)`, `("Unman", wallId)`, `("Swivel", wallId, ±1)`.
+- Tested in Play: buy / place, G + click mans it, fires at a bot (ammo goes down, gun turns), Q / E stop at ±30°,
+  G sends the gunner back, no errors. Wall break not tested yet.
+- **Impact (friend):** `InfantryService` and `InfantryControls` got small `[SHARED:HMG]` lines: a soldier with
+  `st.HMG` is driven by `HMGService.step` (skipped by squad commands, his own eye is off while manned), new
+  `Service.state(model)` / `Service.squad(player, slot)`, and the G (Board) click accepts your own HMG. A gunner
+  (attribute `ManningHMG`) cannot be click-selected; clicking him selects the gun. Keep these lines.
+  Backup: `ServerStorage.BeforeHMG`.
+
 ## 2026-12-03 (v584) — Sight / range lines no longer sink into the map
 - All unit lines (infantry `VisionDisplay`, BMP / T-72 / BM-21 `BMPVisionDisplay`) float **0.6 studs** above the
   ground (was 0.2) and every edge is drawn in pieces of at most **10 studs** that each follow the ground. Before, a

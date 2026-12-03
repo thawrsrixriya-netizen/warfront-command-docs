@@ -29,6 +29,7 @@ return {
 	-- defences bought in the SHOP (key = DefenseConfig.Placeable id). PLACEHOLDER prices.
 	Defenses = {
 		Sandbags = { Label = "Sandbags", Cost = 100 },
+		HMG = { Label = "Heavy MG", Cost = 200 }, -- PLACEHOLDER (owner 2026-12-03)
 	},
 	-- SU-34 and FPV start their cooldown when called; AC-130 when it has left.
 	-- A flying skill that gets shot down: cooldown x this, rounded to whole seconds (60 -> 105).

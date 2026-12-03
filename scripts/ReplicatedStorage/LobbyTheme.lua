@@ -19,6 +19,20 @@ return {
 	Ok = rgb(120, 205, 125),
 	Font = Enum.Font.GothamBlack,
 	FontBold = Enum.Font.GothamBold,
+	-- "Tactical HUD" colours used by EVERY lobby page (home, PLAY map, SQUAD) since 2026-12-03 (option A):
+	-- dark navy, cyan lines, orange = main action (PLAY / NEXT / START), selected item and warnings.
+	-- Change a colour here and all three pages follow. (The keys above stay for other scripts, e.g. BM21RocketHUD.)
+	Hud = {
+		Bg = rgb(6, 15, 23), BgB = rgb(10, 24, 35),
+		Sea = rgb(8, 20, 30), Land = rgb(12, 33, 46),
+		Contour = rgb(58, 176, 198), Coast = rgb(130, 230, 244), Depth = rgb(38, 104, 124),
+		Grid = rgb(54, 136, 156), River = rgb(70, 140, 214), Road = rgb(110, 184, 200),
+		Cyan = rgb(98, 216, 234), CyanDim = rgb(44, 108, 126),
+		Orange = rgb(244, 112, 56), OrangeHi = rgb(255, 150, 96), OrangeDim = rgb(140, 66, 38),
+		Panel = rgb(8, 21, 31), PanelHi = rgb(15, 35, 49), Slot = rgb(11, 27, 39), SlotFull = rgb(18, 42, 58),
+		Text = rgb(222, 244, 248), Muted = rgb(100, 138, 148), Ok = rgb(110, 230, 150),
+		Unit = rgb(86, 170, 244), Skill = rgb(244, 112, 56), Defense = rgb(120, 220, 140),
+	},
 	-- home page background = the live 3D map seen through this camera (Grad rocket scene). Eye = camera position,
 	-- Look = point it looks at, FOV in degrees; Yaw / Pitch = degrees the view turns toward the mouse, Slide = studs.
 	HomeCamera = { Eye = Vector3.new(11, 4.5, -1510), Look = Vector3.new(-6, 7.5, -1542), FOV = 62, Yaw = 2.5, Pitch = 1.5, Slide = 0.6 },

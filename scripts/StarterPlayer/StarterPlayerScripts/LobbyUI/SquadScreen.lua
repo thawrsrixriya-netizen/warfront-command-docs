@@ -16,15 +16,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Items = require(ReplicatedStorage:WaitForChild("LobbyItemsConfig"))
 local player = Players.LocalPlayer
 
-local rgb = Color3.fromRGB
-local C = {
-	Bg = rgb(6, 15, 23), BgB = rgb(10, 24, 35),
-	Panel = rgb(8, 21, 31), PanelHi = rgb(15, 35, 49), Slot = rgb(11, 27, 39), SlotFull = rgb(18, 42, 58),
-	Cyan = rgb(98, 216, 234), CyanDim = rgb(44, 108, 126), Grid = rgb(54, 136, 156),
-	Orange = rgb(244, 112, 56), OrangeDim = rgb(140, 66, 38),
-	Text = rgb(222, 244, 248), Muted = rgb(100, 138, 148), Ok = rgb(110, 230, 150),
-	Unit = rgb(86, 170, 244), Skill = rgb(244, 112, 56), Defense = rgb(120, 220, 140),
-}
+-- colours: ReplicatedStorage.LobbyTheme.Hud (shared by every lobby page)
+local C = require(ReplicatedStorage:WaitForChild("LobbyTheme")).Hud
 local KIND_COLOR = { Unit = C.Unit, Skill = C.Skill, Defense = C.Defense }
 local MONO = Enum.Font.Code
 local HOVER = C.Text -- hover edge colour

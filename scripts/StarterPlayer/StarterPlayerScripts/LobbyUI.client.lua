@@ -2,6 +2,8 @@
 -- Home page (owner, 2026-12-03): the live 3D map behind the menu (camera LobbyTheme.HomeCamera on the friend's Grad
 -- rocket scene). Camera and menu drift with the mouse. Top-left: player card + logo; left: PLAY (big) / UNIT / SHOP /
 -- TRADE (SOON); top-right: settings + leaderboard squares. Hover = the button grows with a white outline.
+-- Colours: LobbyTheme.Hud (cyan lines, orange PLAY) - the same as the PLAY map and SQUAD pages. Changing page plays a
+-- short wipe (navy band with a cyan edge).
 -- PLAY opens the battlefield map (child module PlayScreen). UNIT, SHOP, TRADE and the two squares do nothing yet.
 -- While the lobby is open it covers the match and swallows game keys. START on the SQUAD screen shows the friend's
 -- loading screen (ReplicatedFirst.WarfrontLoading.Template), closes the lobby behind it and fades into the match
@@ -16,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 
 local T = require(ReplicatedStorage:WaitForChild("LobbyTheme"))
+local H = T.Hud -- shared "tactical HUD" colours of every lobby page (cyan lines, orange main action)
 
 local function new(class, props, parent)
 	local o = Instance.new(class)
@@ -75,7 +78,7 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale
 ---------------------------------------------------------------- player card (top-left)
 local card = new("Frame", { Name = "PlayerCard", Position = UDim2.fromOffset(36, 28), Size = UDim2.fromOffset(340, 64), BackgroundTransparency = 1 }, left)
 local avatar = new("ImageLabel", { Name = "Avatar", Size = UDim2.fromOffset(60, 60), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.2, BorderSizePixel = 0, Image = "" }, card)
-new("UIStroke", { Color = T.Accent, Thickness = 2 }, avatar)
+new("UIStroke", { Color = H.Cyan, Thickness = 2 }, avatar)
 task.spawn(function()
 	local ok, img = pcall(function()
 		return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
@@ -85,16 +88,16 @@ task.spawn(function()
 	end
 end)
 new("TextLabel", { Name = "DisplayName", BackgroundTransparency = 1, Position = UDim2.fromOffset(74, 6), Size = UDim2.fromOffset(260, 28), FontFace = ITALIC, TextSize = 24, TextColor3 = T.Text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = string.upper(player.DisplayName) }, card)
-new("TextLabel", { Name = "UserName", BackgroundTransparency = 1, Position = UDim2.fromOffset(74, 34), Size = UDim2.fromOffset(260, 18), FontFace = BOLD, TextSize = 14, TextColor3 = T.Accent, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = "@" .. player.Name }, card)
+new("TextLabel", { Name = "UserName", BackgroundTransparency = 1, Position = UDim2.fromOffset(74, 34), Size = UDim2.fromOffset(260, 18), FontFace = BOLD, TextSize = 14, TextColor3 = H.Cyan, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = "@" .. player.Name }, card)
 
 ---------------------------------------------------------------- logo
 local logo = new("Frame", { Name = "Logo", Position = UDim2.fromOffset(34, 120), Size = UDim2.fromOffset(520, 150), BackgroundTransparency = 1, Rotation = -3 }, left)
 local logoTop = new("TextLabel", { Name = "Warfront", BackgroundTransparency = 1, Size = UDim2.fromOffset(520, 86), FontFace = ITALIC, TextSize = 84, TextColor3 = T.Text, TextXAlignment = Enum.TextXAlignment.Left, Text = "WARFRONT" }, logo)
 new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 3, Transparency = 0.35 }, logoTop)
-local logoBottom = new("TextLabel", { Name = "Command", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 78), Size = UDim2.fromOffset(420, 52), FontFace = ITALIC, TextSize = 50, TextColor3 = T.Accent, TextXAlignment = Enum.TextXAlignment.Left, Text = "COMMAND" }, logo)
+local logoBottom = new("TextLabel", { Name = "Command", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 78), Size = UDim2.fromOffset(420, 52), FontFace = ITALIC, TextSize = 50, TextColor3 = H.Orange, TextXAlignment = Enum.TextXAlignment.Left, Text = "COMMAND" }, logo)
 new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.4 }, logoBottom)
-new("Frame", { Name = "Bar", Position = UDim2.fromOffset(268, 100), Size = UDim2.fromOffset(200, 4), BackgroundColor3 = T.Accent, BorderSizePixel = 0 }, logo)
-new("Frame", { Name = "Bar2", Position = UDim2.fromOffset(268, 110), Size = UDim2.fromOffset(120, 2), BackgroundColor3 = T.Line, BackgroundTransparency = 0.3, BorderSizePixel = 0 }, logo)
+new("Frame", { Name = "Bar", Position = UDim2.fromOffset(268, 100), Size = UDim2.fromOffset(200, 4), BackgroundColor3 = H.Orange, BorderSizePixel = 0 }, logo)
+new("Frame", { Name = "Bar2", Position = UDim2.fromOffset(268, 110), Size = UDim2.fromOffset(120, 2), BackgroundColor3 = H.Cyan, BackgroundTransparency = 0.3, BorderSizePixel = 0 }, logo)
 
 ---------------------------------------------------------------- menu buttons
 local menu = new("Frame", { Name = "Menu", Position = UDim2.fromOffset(40, 318), Size = UDim2.fromOffset(500, 520), BackgroundTransparency = 1 }, left)
@@ -119,41 +122,48 @@ local function menuButton(y, key, title, sub, opts)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = big and Color3.new(1, 1, 1) or T.Button,
+		BackgroundColor3 = big and Color3.new(1, 1, 1) or H.Bg,
 		BackgroundTransparency = big and 0 or 0.25,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	}, holder)
 	if big then
-		new("UIGradient", { Rotation = 15, Color = ColorSequence.new(T.AccentSoft, T.AccentB) }, b)
+		for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+			local o = Vector2.new(c[1], c[2])
+			local px, py = c[1] == 0 and -6 or 6, c[2] == 0 and -6 or 6
+			new("Frame", { AnchorPoint = o, Position = UDim2.new(c[1], px, c[2], py), Size = UDim2.fromOffset(16, 2), BackgroundColor3 = H.Cyan, BorderSizePixel = 0 }, holder)
+			new("Frame", { AnchorPoint = o, Position = UDim2.new(c[1], px, c[2], py), Size = UDim2.fromOffset(2, 16), BackgroundColor3 = H.Cyan, BorderSizePixel = 0 }, holder)
+		end
+		new("UIGradient", { Rotation = 15, Color = ColorSequence.new(H.OrangeHi, H.Orange) }, b)
 	else
-		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(T.PanelHi, T.Button) }, b)
+		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(H.PanelHi, H.Bg) }, b)
 	end
 	local scale = new("UIScale", {}, b)
-	local baseStroke = big and 0.3 or 0.7
-	local stroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = baseStroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	local baseStroke = big and 0.3 or 0.45
+	local baseColor = big and H.OrangeHi or H.Cyan
+	local stroke = new("UIStroke", { Color = baseColor, Thickness = 1, Transparency = baseStroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 	stripes(b, big and 0.82 or 0.9)
-	local strip = new("Frame", { Name = "Accent", Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = big and T.Button or (disabled and T.LineDim or T.Accent), BorderSizePixel = 0 }, b)
+	local strip = new("Frame", { Name = "Accent", Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = big and H.Bg or (disabled and H.CyanDim or H.Orange), BorderSizePixel = 0 }, b)
 	local content = new("Frame", { Name = "Content", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, b)
 	local textX = 26
 	if big then
-		local ring = new("Frame", { Name = "PlayIcon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 26, 0.5, 0), Size = UDim2.fromOffset(70, 70), BackgroundColor3 = T.Button, BorderSizePixel = 0 }, content)
+		local ring = new("Frame", { Name = "PlayIcon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 26, 0.5, 0), Size = UDim2.fromOffset(70, 70), BackgroundColor3 = H.Bg, BorderSizePixel = 0 }, content)
 		new("UICorner", { CornerRadius = UDim.new(1, 0) }, ring)
-		new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(5, 0), Size = UDim2.fromScale(1, 1), Font = Enum.Font.Arial, TextSize = 34, TextColor3 = T.AccentSoft, Text = "\u{25B6}" }, ring)
+		new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(5, 0), Size = UDim2.fromScale(1, 1), Font = Enum.Font.Arial, TextSize = 34, TextColor3 = H.OrangeHi, Text = "\u{25B6}" }, ring)
 		textX = 114
 	end
-	local dark = big and T.Button or T.Text
-	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(textX, big and 20 or 10), Size = UDim2.fromOffset(w - textX - 20, 16), FontFace = BOLD, TextSize = big and 15 or 13, TextColor3 = big and T.AccentB or (disabled and T.Muted or T.Accent), TextXAlignment = Enum.TextXAlignment.Left, Text = sub }, content)
-	local label = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(textX - 2, big and 36 or 26), Size = UDim2.fromOffset(w - textX - 20, big and 72 or 46), FontFace = ITALIC, TextSize = big and 66 or 40, TextColor3 = disabled and T.Muted or dark, TextXAlignment = Enum.TextXAlignment.Left, Text = title }, content)
+	local dark = big and H.Bg or H.Text
+	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(textX, big and 20 or 10), Size = UDim2.fromOffset(w - textX - 20, 16), FontFace = BOLD, TextSize = big and 15 or 13, TextColor3 = big and H.Bg or (disabled and H.Muted or H.Cyan), TextXAlignment = Enum.TextXAlignment.Left, Text = sub }, content)
+	local label = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(textX - 2, big and 36 or 26), Size = UDim2.fromOffset(w - textX - 20, big and 72 or 46), FontFace = ITALIC, TextSize = big and 66 or 40, TextColor3 = disabled and H.Muted or dark, TextXAlignment = Enum.TextXAlignment.Left, Text = title }, content)
 	if disabled then
-		new("TextLabel", { Name = "Tag", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(80, 20), FontFace = BOLD, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = T.Accent, Text = "SOON" }, b)
+		new("TextLabel", { Name = "Tag", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(80, 20), FontFace = BOLD, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = H.Orange, Text = "SOON" }, b)
 	end
 	local function hover(on)
 		if disabled then
 			return
 		end
 		tween(scale, 0.16, { Scale = on and 1.06 or 1 })
-		tween(stroke, 0.16, { Transparency = on and 0 or baseStroke, Thickness = on and 3 or 1 })
+		tween(stroke, 0.16, { Color = on and Color3.new(1, 1, 1) or baseColor, Transparency = on and 0 or baseStroke, Thickness = on and 3 or 1 })
 		tween(content, 0.16, { Position = UDim2.fromOffset(on and 10 or 0, 0) })
 		tween(strip, 0.16, { Size = UDim2.new(0, on and 12 or 6, 1, 0) })
 		if not big then
@@ -179,10 +189,10 @@ menuButton(334, "TRADE", "TRADE", "TRADE WITH PLAYERS", { disabled = true })
 
 ---------------------------------------------------------------- settings + leaderboard squares (top-right)
 local function squareButton(x, name, icon)
-	local b = new("ImageButton", { Name = name, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, x, 0, 28), Size = UDim2.fromOffset(54, 54), BackgroundColor3 = T.Button, BackgroundTransparency = 0.25, BorderSizePixel = 0, Image = "" }, right)
+	local b = new("ImageButton", { Name = name, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, x, 0, 28), Size = UDim2.fromOffset(54, 54), BackgroundColor3 = H.Panel, BackgroundTransparency = 0.25, BorderSizePixel = 0, Image = "" }, right)
 	local scale = new("UIScale", {}, b)
-	local stroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-	new("ImageLabel", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 1, Image = icon, ImageColor3 = T.Text }, b)
+	local stroke = new("UIStroke", { Color = H.Cyan, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	new("ImageLabel", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 1, Image = icon, ImageColor3 = H.Text }, b)
 	b.MouseEnter:Connect(function()
 		tween(scale, 0.14, { Scale = 1.1 })
 		tween(stroke, 0.14, { Transparency = 0, Thickness = 2 })
@@ -362,22 +372,54 @@ local function startMatch(state)
 	end
 end
 
+-- page change: a navy band with a cyan edge sweeps left -> right; the pages swap while it covers the screen
+local wipe = new("Frame", { Name = "Wipe", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0, 0), Size = UDim2.new(1.4, 0, 1, 0), BackgroundColor3 = H.Bg, BorderSizePixel = 0, ZIndex = 50, Visible = false }, gui)
+new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 0), NumberSequenceKeypoint.new(1, 0) }) }, wipe)
+new("Frame", { Name = "Edge", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = H.Cyan, BorderSizePixel = 0, ZIndex = 51 }, wipe)
+new("Frame", { Name = "Glow", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 0), Size = UDim2.new(0, 60, 1, 0), BackgroundColor3 = H.Cyan, BackgroundTransparency = 0.85, BorderSizePixel = 0, ZIndex = 51 }, wipe)
+local wiping = false
+local function transition(swap)
+	if wiping then
+		return
+	end
+	wiping = true
+	wipe.Position = UDim2.fromScale(0, 0)
+	wipe.Visible = true
+	local a = TweenService:Create(wipe, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(1.2, 0) })
+	a:Play()
+	a.Completed:Wait()
+	swap()
+	local b = TweenService:Create(wipe, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromScale(2.45, 0) })
+	b:Play()
+	b.Completed:Wait()
+	wipe.Visible = false
+	wiping = false
+end
+
 squad = SquadScreen.new(gui, function()
-	squad.Close()
-	play.Open()
+	transition(function()
+		squad.Close()
+		play.Open()
+	end)
 end, function(state)
 	task.spawn(startMatch, state)
 end)
 play = PlayScreen.new(gui, function()
-	play.Close()
-	main.Visible = true
+	transition(function()
+		play.Close()
+		main.Visible = true
+	end)
 end, function(location)
-	play.Close()
-	squad.Open(location)
+	transition(function()
+		play.Close()
+		squad.Open(location)
+	end)
 end)
 buttons.PLAY.Activated:Connect(function()
-	main.Visible = false
-	play.Open()
+	transition(function()
+		main.Visible = false
+		play.Open()
+	end)
 end)
 
 setOpen(true)

@@ -20,8 +20,8 @@ Called from the SKILLS panel (points + cooldown, see economy.md). Numbers live i
 ## AC-130 — `AC130Input`, `AC130Combat`, `AC130Audio`, `WarShared.AC130Path`, `WarServer.AC130Targeting`
 - Click the ground: the gunship flies in and orbits (radius 200) with the target on its LEFT (guns side), banking left.
 - While active only the red attack circle (Ø200) shows, plus small rings where the guns aim.
-- Attacks 40 s (leaves after 10 s with no enemies, or on RECALL). Guns: heavy (r25, 30 dmg / 1.5 s), secondary
-  (r15, 15 dmg / 3 s), 2 machine guns (2 dmg / 0.2 s).
+- Attacks 40 s (leaves after 10 s with no enemies, or on RECALL). Guns: heavy (r25, 100 dmg / 5 s), secondary
+  (r15, 30 dmg / 1.5 s), 2 machine guns (18 dmg / 0.3 s each).
 - Cost 3 points, cooldown 120 s after it has left.
 
 All three can be shot down by enemies — see aircraft.md.

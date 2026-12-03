@@ -1,4 +1,3 @@
--- ReplicatedStorage.WarConfig  (ModuleScript)
 -- WarConfig: single source of tuning values for the War TD prototype.
 -- Units: studs, seconds, studs/second, degrees (unless named *Rad).
 -- Circle sizes are DIAMETERS unless the key says Radius.
@@ -61,9 +60,9 @@ Config.AC130 = {
 	PropellerSpeedRad = math.pi * 24,
 	ReplanInterval = 0.25,
 	Guns = {
-		Heavy = { Count = 1, BlastRadius = 25, Interval = 1.5, Damage = 30 },
-		Secondary = { Count = 1, BlastRadius = 15, Interval = 3, Damage = 15 },
-		Machine = { Count = 2, BlastRadius = 0, Interval = 0.2, Damage = 2 },
+		Heavy = { Count = 1, BlastRadius = 25, Interval = 5, Damage = 100 },
+		Secondary = { Count = 1, BlastRadius = 15, Interval = 1.5, Damage = 30 },
+		Machine = { Count = 2, BlastRadius = 0, Interval = 0.3, Damage = 18 },
 	},
 	Announcement = "Alliance AC-130 above!!!",
 	AnnouncementTextSize = 25,

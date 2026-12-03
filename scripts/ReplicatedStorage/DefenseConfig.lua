@@ -18,8 +18,8 @@ return {
 	-- Heavy machine gun nest (owner 2026-12-03). Server: WarServer.HMGService. A soldier mans it with G.
 	HMG = {
 		Range = 250,        -- weapon range
-		Damage = 20,        -- per shot, single target
-		Interval = 0.6,     -- seconds between shots
+		Damage = 18,        -- per shot, single target
+		Interval = 0.4,     -- seconds between shots
 		Magazine = 200,
 		Reload = 10,        -- seconds
 		Arc = 100,          -- firing / sight cone centred on the gun (degrees)

@@ -6,6 +6,13 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v601) — Balance: heavy MG and AC-130 guns
+- Heavy MG (`DefenseConfig.HMG`): **18 damage every 0.4 s** (was 20 every 0.6 s).
+- AC-130 (`WarConfig` AC-130 `Guns`): heavy (big) **100 damage every 5 s** (was 30 / 1.5 s); secondary (middle)
+  **30 every 1.5 s** (was 15 / 3 s); both machine guns **18 every 0.3 s** each (was 2 / 0.2 s). Blast sizes unchanged.
+- Only numbers changed (existing `WarConfig` keys, nothing renamed). Checked in Play: new values load, no errors.
+- **Impact:** none for the friend.
+
 ## 2026-12-03 (v595) — Heavy machine gun (HMG) in the SHOP
 - SHOP → HEAVY MG → BUY (**$200**, max **5** per player, health **300** like bought sandbags). Placed like sandbags:
   hold Q / E to rotate, click to place. Model: the MG 131 on a low sandbag wall
@@ -13,7 +20,7 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 - It needs **one soldier**: select infantry → **G** (Enter) → click the gun. The nearest free soldier of that squad
   runs to the seat and crouches behind the gun. To take him out: click the gun → **G**; he runs back to his squad.
 - While manned: sight **100° / 90** and zoom **20° / 220** (dashed), gun **250** range (solid), 100° arc.
-  Magazine 200, reload 10 s, 20 damage every 0.6 s, one target (base first, then nearest — `TargetPriority`).
+  Magazine 200, reload 10 s, 20 damage every 0.6 s (changed in v601), one target (base first, then nearest — `TargetPriority`).
   The gun turns ±30° by itself toward targets; **hold Q / E** while the gun is selected turns its rest direction.
 - Click the gun (or its gunner): panel "HEAVY MG" with health, ammo / reload, and the lines on the ground.
 - When the wall breaks, the gunner is released and the nest disappears after 4 s.

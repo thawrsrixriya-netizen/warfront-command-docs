@@ -1,6 +1,6 @@
-# Lobby (2D, owner) — `StarterPlayerScripts.LobbyUI`
+# Lobby (owner) — `StarterPlayerScripts.LobbyUI`
 
-The lobby is now a **2D screen inside the game place** (no separate 3D lobby place for now). It is the first thing a
+The lobby is a **screen inside the game place** (2D menus; since v623 the home page shows the live 3D map behind them; no separate lobby place for now). It is the first thing a
 player sees on join, drawn over the match.
 
 ## Theme — `ReplicatedStorage.LobbyTheme` (2026-11-29)
@@ -8,13 +8,24 @@ player sees on join, drawn over the match.
   hover, selected items and the main buttons (START, NEXT). Red only for warnings. All lobby screens read their
   colours from `LobbyTheme`; change a colour there and every screen follows.
 
-## Home page (owner's sketch, 2026-11-29)
-- One frame with white edges. **Left column** (steel with faint diagonal streaks): black buttons with white edges
-  `Play`, `Unit`, `Shop`, `Trade` (`SOON`); two small squares bottom-left: **Settings** and **Leaderboard**.
-  Hover: sand edge + text, press animation.
-- Double white line, then the **right side**: a big picture on top (`LobbyTheme.HomeImage`; empty = text
-  `TEMPORARY IMAGE`), a double line, and **three empty boxes** below (content later).
-
+## Home page (2026-12-03, v623) — live 3D map behind the menu
+- The background is **the real map, live**: the camera looks at the friend's **BM-21 Grad rocket scene**
+  (trucks firing, soldier in front, around x 5 / z -1540). Camera numbers: `LobbyTheme.HomeCamera`
+  (`Eye`, `Look`, `FOV` 62, `Yaw` / `Pitch` = degrees it turns toward the mouse, `Slide`). The client keeps that area
+  streamed in (`RequestStreamAroundAsync`) while the lobby is open.
+- **Mouse drift:** moving the mouse turns the camera a little toward it and moves the menu a little the other way,
+  plus a slow idle sway. The menu frames are never rotated (a rotated parent turns off `ClipsDescendants`).
+- Layout (from the owner's reference picture; its currency bar, promo card and bottom-right tiles left out):
+  top-left **player card** (headshot, display name, @name), **logo** "WARFRONT / COMMAND" (italic, sand), then the
+  menu: big sand **PLAY** (subtitle "SELECT MAP • SQUAD • DEPLOY"), **UNIT**, **SHOP**, **TRADE** (`SOON`).
+  Top-right squares: **Leaderboard**, **Settings**. Dark fades on the left / top / bottom keep the text readable.
+- **Hover:** the button grows (×1.06), gets a thick white outline, its text slides right and the sand strip widens.
+  Click = small press bounce.
+- The page background is see-through only on the home page; behind the PLAY map and SQUAD screens it is solid as before.
+- While the lobby is open, the other ScreenGuis (match HUD, minimap, test buttons...) are switched off and switched
+  back on when it closes (only the ones the lobby switched off). Screens with DisplayOrder above 50 (loading screens)
+  are left alone. On close the camera goes back to the character (`Custom`, FOV restored).
+- Backup of the old 2D home page: `ServerStorage.LobbyBefore3DHome`.
 ## PLAY screen (battlefield map) — `LobbyUI.PlayScreen` (child module) + `ReplicatedStorage.LobbyMapConfig`
 - PLAY opens a full-screen **country map** of the fictional country **Velmoria** (placeholder names): dark
   topographic style — land, islands, mountain relief, rivers, dashed roads, coordinate grid, sea name.
@@ -59,3 +70,8 @@ player sees on join, drawn over the match.
 - Don't build another lobby UI; the friend's earlier 3D lobby plan is replaced by this 2D screen.
 - Lobby systems (unit shop, LOADOUT, levels, Gem currency, saving) belong to the owner; propose ideas via your user.
 - If your scripts show UI on join, check `player:GetAttribute("InLobby")` and stay hidden while it is true.
+- **The home camera points at the Grad rocket scene in the map.** If you move, delete or rebuild that scene (or the
+  soldier in front of it), tell the owner so `LobbyTheme.HomeCamera` can be moved too. Keep its effects running in
+  the place (they are the lobby background).
+- New full-screen ScreenGuis are hidden while the lobby is open; give a loading screen DisplayOrder above 50 if it
+  must show over the lobby.

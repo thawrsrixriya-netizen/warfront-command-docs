@@ -1,15 +1,18 @@
--- LobbyUI (client, owner): the 2D lobby shown when a player joins. Colours: ReplicatedStorage.LobbyTheme.
--- Home page (owner's sketch 2026-11-29): left steel column with Play / Unit / Shop / Trade (SOON) and two small
--- squares (settings, leaderboard); right side a big picture (LobbyTheme.HomeImage) above three empty boxes.
+-- LobbyUI (client, owner): the lobby shown when a player joins. Colours + home camera: ReplicatedStorage.LobbyTheme.
+-- Home page (owner, 2026-12-03): the live 3D map behind the menu (camera LobbyTheme.HomeCamera on the friend's Grad
+-- rocket scene). Camera and menu drift with the mouse. Top-left: player card + logo; left: PLAY (big) / UNIT / SHOP /
+-- TRADE (SOON); top-right: settings + leaderboard squares. Hover = the button grows with a white outline.
 -- PLAY opens the battlefield map (child module PlayScreen). UNIT, SHOP, TRADE and the two squares do nothing yet.
 -- While the lobby is open it covers the match and swallows game keys. START on the SQUAD screen shows the friend's
 -- loading screen (ReplicatedFirst.WarfrontLoading.Template), closes the lobby behind it and fades into the match
--- (same place for now - separate match places come later).
+-- (same place for now - separate match places come later). On close the camera goes back to the character.
 -- Other scripts: player attribute InLobby (true while open).
 local Players = game:GetService("Players")
 local ContextActionService = game:GetService("ContextActionService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 
 local T = require(ReplicatedStorage:WaitForChild("LobbyTheme"))
@@ -22,115 +25,231 @@ local function new(class, props, parent)
 	o.Parent = parent
 	return o
 end
-local function line(props, parent) -- a thin white line
-	props.BackgroundColor3 = props.BackgroundColor3 or T.Line
-	props.BorderSizePixel = 0
-	return new("Frame", props, parent)
+local function tween(o, t, props, style)
+	local tw = TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+	tw:Play()
+	return tw
 end
-local function outline(p, color, thickness)
-	return new("UIStroke", { Color = color or T.Line, Thickness = thickness or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p)
-end
+local ITALIC = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+local BOLD = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold)
 
 local gui = new("ScreenGui", { Name = "Lobby", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
 
 ---------------------------------------------------------------- background (blocks clicks to the match behind)
-new("TextButton", { Name = "Background", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Bg, BorderSizePixel = 0 }, gui)
+-- see-through on the home page (the 3D map shows), solid behind the sub-screens (PLAY map, SQUAD)
+local background = new("TextButton", { Name = "Background", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Bg, BorderSizePixel = 0 }, gui)
 
--- the home page (owner's sketch 2026-11-29); hidden while a sub-screen such as PLAY is open
 local main = new("Frame", { Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
-local frame = new("Frame", { Name = "Frame", Position = UDim2.fromOffset(24, 24), Size = UDim2.new(1, -48, 1, -48), BackgroundColor3 = T.Panel, BorderSizePixel = 0 }, main)
-outline(frame)
-line({ Name = "TopLine2", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 1) }, frame)
-
----------------------------------------------------------------- left column: steel panel with diagonal rain streaks
-local LEFT_W = 0.27
-local column = new("Frame", { Name = "Menu", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(LEFT_W, 0, 1, -5), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true }, frame)
-new("UIGradient", { Rotation = 90, Color = ColorSequence.new(T.PanelHi, T.Panel) }, column)
-for i = -20, 60 do
-	new("Frame", { Name = "Streak", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, i * 14, 0.5, 0), Size = UDim2.new(0, 1, 2.4, 0), Rotation = 18, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = (i % 3 == 0) and 0.9 or 0.95, BorderSizePixel = 0 }, column)
+local function syncBackground()
+	background.BackgroundTransparency = main.Visible and 1 or 0
 end
--- double vertical line between the column and the right side
-line({ Name = "SplitA", Position = UDim2.new(LEFT_W, 0, 0, 5), Size = UDim2.new(0, 1, 1, -5) }, frame)
-line({ Name = "SplitB", Position = UDim2.new(LEFT_W, 4, 0, 5), Size = UDim2.new(0, 1, 1, -5) }, frame)
+main:GetPropertyChangedSignal("Visible"):Connect(syncBackground)
+syncBackground()
 
+-- dark fades so the white text reads over the 3D scene
+local function shade(name, props, rotation, from, to)
+	props.Name = name
+	props.BackgroundColor3 = Color3.new(0, 0, 0)
+	props.BorderSizePixel = 0
+	local f = new("Frame", props, main)
+	new("UIGradient", { Rotation = rotation, Transparency = NumberSequence.new(from, to) }, f)
+	return f
+end
+shade("ShadeLeft", { Size = UDim2.fromScale(0.58, 1) }, 0, 0.12, 1)
+shade("ShadeTop", { Size = UDim2.new(1, 0, 0, 150) }, 90, 0.4, 1)
+shade("ShadeBottom", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 220) }, -90, 0.25, 1)
+
+-- left side, laid out for a 1080 px tall screen and scaled to the real height
+local left = new("Frame", { Name = "Left", Size = UDim2.fromOffset(640, 1080), BackgroundTransparency = 1 }, main)
+local leftScale = new("UIScale", {}, left)
+local right = new("Frame", { Name = "TopRight", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(200, 110), BackgroundTransparency = 1 }, main)
+local rightScale = new("UIScale", {}, right)
+local function rescale()
+	local h = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.Y) or 1080
+	local s = math.clamp(h / 1080, 0.55, 1.4)
+	leftScale.Scale, rightScale.Scale = s, s
+end
+rescale()
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+
+---------------------------------------------------------------- player card (top-left)
+local card = new("Frame", { Name = "PlayerCard", Position = UDim2.fromOffset(36, 28), Size = UDim2.fromOffset(340, 64), BackgroundTransparency = 1 }, left)
+local avatar = new("ImageLabel", { Name = "Avatar", Size = UDim2.fromOffset(60, 60), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.2, BorderSizePixel = 0, Image = "" }, card)
+new("UIStroke", { Color = T.Accent, Thickness = 2 }, avatar)
+task.spawn(function()
+	local ok, img = pcall(function()
+		return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+	end)
+	if ok then
+		avatar.Image = img
+	end
+end)
+new("TextLabel", { Name = "DisplayName", BackgroundTransparency = 1, Position = UDim2.fromOffset(74, 6), Size = UDim2.fromOffset(260, 28), FontFace = ITALIC, TextSize = 24, TextColor3 = T.Text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = string.upper(player.DisplayName) }, card)
+new("TextLabel", { Name = "UserName", BackgroundTransparency = 1, Position = UDim2.fromOffset(74, 34), Size = UDim2.fromOffset(260, 18), FontFace = BOLD, TextSize = 14, TextColor3 = T.Accent, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = "@" .. player.Name }, card)
+
+---------------------------------------------------------------- logo
+local logo = new("Frame", { Name = "Logo", Position = UDim2.fromOffset(34, 120), Size = UDim2.fromOffset(520, 150), BackgroundTransparency = 1, Rotation = -3 }, left)
+local logoTop = new("TextLabel", { Name = "Warfront", BackgroundTransparency = 1, Size = UDim2.fromOffset(520, 86), FontFace = ITALIC, TextSize = 84, TextColor3 = T.Text, TextXAlignment = Enum.TextXAlignment.Left, Text = "WARFRONT" }, logo)
+new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 3, Transparency = 0.35 }, logoTop)
+local logoBottom = new("TextLabel", { Name = "Command", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 78), Size = UDim2.fromOffset(420, 52), FontFace = ITALIC, TextSize = 50, TextColor3 = T.Accent, TextXAlignment = Enum.TextXAlignment.Left, Text = "COMMAND" }, logo)
+new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.4 }, logoBottom)
+new("Frame", { Name = "Bar", Position = UDim2.fromOffset(268, 100), Size = UDim2.fromOffset(200, 4), BackgroundColor3 = T.Accent, BorderSizePixel = 0 }, logo)
+new("Frame", { Name = "Bar2", Position = UDim2.fromOffset(268, 110), Size = UDim2.fromOffset(120, 2), BackgroundColor3 = T.Line, BackgroundTransparency = 0.3, BorderSizePixel = 0 }, logo)
+
+---------------------------------------------------------------- menu buttons
+local menu = new("Frame", { Name = "Menu", Position = UDim2.fromOffset(40, 318), Size = UDim2.fromOffset(500, 520), BackgroundTransparency = 1 }, left)
 local buttons = {}
-local function pressAnim(b)
-	local sc = b:FindFirstChildOfClass("UIScale") or new("UIScale", {}, b)
-	sc.Scale = 0.94
-	TweenService:Create(sc, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+local function stripes(parent, transparency)
+	local box = new("Frame", { Name = "Stripes", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.5, 1), BackgroundTransparency = 1, ClipsDescendants = true }, parent)
+	for i = 0, 14 do
+		new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, i * 18, 0.5, 0), Size = UDim2.new(0, i % 2 == 0 and 6 or 2, 2.5, 0), Rotation = 28, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = transparency, BorderSizePixel = 0 }, box)
+	end
+	new("UIGradient", { Transparency = NumberSequence.new(1, 0) }, box)
+	return box
 end
-local function menuButton(i, title, disabled)
+local function menuButton(y, key, title, sub, opts)
+	opts = opts or {}
+	local big, disabled = opts.big, opts.disabled
+	local w, h = big and 480 or 420, big and 128 or 78
+	local holder = new("Frame", { Name = key .. "Slot", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1 }, menu)
 	local b = new("TextButton", {
-		Name = string.upper(title),
+		Name = key,
 		Text = "",
 		AutoButtonColor = false,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.15 + (i - 1) * 0.2),
-		Size = UDim2.new(0.58, 0, 0, 66),
-		BackgroundColor3 = T.Button,
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = big and Color3.new(1, 1, 1) or T.Button,
+		BackgroundTransparency = big and 0 or 0.25,
 		BorderSizePixel = 0,
-	}, column)
-	new("UISizeConstraint", { MinSize = Vector2.new(170, 0), MaxSize = Vector2.new(320, 90) }, b)
-	local stroke = outline(b, disabled and T.LineDim or T.Line, 1)
-	local label = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Font = T.Font, TextSize = 32, TextColor3 = disabled and T.Muted or T.Text, Text = title }, b)
-	if disabled then
-		new("TextLabel", { Name = "Tag", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.fromOffset(60, 14), Font = T.FontBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = T.Accent, Text = "SOON" }, b)
+		ClipsDescendants = true,
+	}, holder)
+	if big then
+		new("UIGradient", { Rotation = 15, Color = ColorSequence.new(T.AccentSoft, T.AccentB) }, b)
+	else
+		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(T.PanelHi, T.Button) }, b)
 	end
-	b.MouseEnter:Connect(function()
-		if disabled then return end
-		stroke.Color, stroke.Thickness = T.Accent, 2
-		label.TextColor3 = T.AccentSoft
-		TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = T.PanelHi }):Play()
-	end)
-	b.MouseLeave:Connect(function()
-		if disabled then return end
-		stroke.Color, stroke.Thickness = T.Line, 1
-		label.TextColor3 = T.Text
-		TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = T.Button }):Play()
-	end)
+	local scale = new("UIScale", {}, b)
+	local baseStroke = big and 0.3 or 0.7
+	local stroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = baseStroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	stripes(b, big and 0.82 or 0.9)
+	local strip = new("Frame", { Name = "Accent", Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = big and T.Button or (disabled and T.LineDim or T.Accent), BorderSizePixel = 0 }, b)
+	local content = new("Frame", { Name = "Content", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, b)
+	local textX = 26
+	if big then
+		local ring = new("Frame", { Name = "PlayIcon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 26, 0.5, 0), Size = UDim2.fromOffset(70, 70), BackgroundColor3 = T.Button, BorderSizePixel = 0 }, content)
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }, ring)
+		new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(5, 0), Size = UDim2.fromScale(1, 1), Font = Enum.Font.Arial, TextSize = 34, TextColor3 = T.AccentSoft, Text = "\u{25B6}" }, ring)
+		textX = 114
+	end
+	local dark = big and T.Button or T.Text
+	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(textX, big and 20 or 10), Size = UDim2.fromOffset(w - textX - 20, 16), FontFace = BOLD, TextSize = big and 15 or 13, TextColor3 = big and T.AccentB or (disabled and T.Muted or T.Accent), TextXAlignment = Enum.TextXAlignment.Left, Text = sub }, content)
+	local label = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(textX - 2, big and 36 or 26), Size = UDim2.fromOffset(w - textX - 20, big and 72 or 46), FontFace = ITALIC, TextSize = big and 66 or 40, TextColor3 = disabled and T.Muted or dark, TextXAlignment = Enum.TextXAlignment.Left, Text = title }, content)
+	if disabled then
+		new("TextLabel", { Name = "Tag", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(80, 20), FontFace = BOLD, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = T.Accent, Text = "SOON" }, b)
+	end
+	local function hover(on)
+		if disabled then
+			return
+		end
+		tween(scale, 0.16, { Scale = on and 1.06 or 1 })
+		tween(stroke, 0.16, { Transparency = on and 0 or baseStroke, Thickness = on and 3 or 1 })
+		tween(content, 0.16, { Position = UDim2.fromOffset(on and 10 or 0, 0) })
+		tween(strip, 0.16, { Size = UDim2.new(0, on and 12 or 6, 1, 0) })
+		if not big then
+			tween(b, 0.16, { BackgroundTransparency = on and 0.05 or 0.25 })
+		end
+	end
+	b.MouseEnter:Connect(function() hover(true) end)
+	b.MouseLeave:Connect(function() hover(false) end)
 	b.Activated:Connect(function()
-		if not disabled then pressAnim(b) end
+		if disabled then
+			return
+		end
+		scale.Scale = 0.96
+		tween(scale, 0.2, { Scale = 1.06 }, Enum.EasingStyle.Back)
 	end)
-	buttons[string.upper(title)] = b
+	buttons[key] = b
 	return b
 end
-menuButton(1, "Play")
-menuButton(2, "Unit")
-menuButton(3, "Shop")
-menuButton(4, "Trade", true)
+menuButton(0, "PLAY", "PLAY", "SELECT MAP  \u{2022}  SQUAD  \u{2022}  DEPLOY", { big = true })
+menuButton(150, "UNIT", "UNIT", "YOUR UNITS")
+menuButton(242, "SHOP", "SHOP", "EQUIPMENT")
+menuButton(334, "TRADE", "TRADE", "TRADE WITH PLAYERS", { disabled = true })
 
--- two small square buttons in the bottom-left corner: settings, leaderboard
+---------------------------------------------------------------- settings + leaderboard squares (top-right)
 local function squareButton(x, name, icon)
-	local b = new("ImageButton", { Name = name, AutoButtonColor = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, x, 1, -12), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = T.Button, BorderSizePixel = 0, Image = "" }, column)
-	local stroke = outline(b)
-	new("ImageLabel", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1, Image = icon, ImageColor3 = T.Text }, b)
-	b.MouseEnter:Connect(function() stroke.Color, stroke.Thickness = T.Accent, 2 end)
-	b.MouseLeave:Connect(function() stroke.Color, stroke.Thickness = T.Line, 1 end)
-	b.Activated:Connect(function() pressAnim(b) end)
+	local b = new("ImageButton", { Name = name, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, x, 0, 28), Size = UDim2.fromOffset(54, 54), BackgroundColor3 = T.Button, BackgroundTransparency = 0.25, BorderSizePixel = 0, Image = "" }, right)
+	local scale = new("UIScale", {}, b)
+	local stroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	new("ImageLabel", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 1, Image = icon, ImageColor3 = T.Text }, b)
+	b.MouseEnter:Connect(function()
+		tween(scale, 0.14, { Scale = 1.1 })
+		tween(stroke, 0.14, { Transparency = 0, Thickness = 2 })
+	end)
+	b.MouseLeave:Connect(function()
+		tween(scale, 0.14, { Scale = 1 })
+		tween(stroke, 0.14, { Transparency = 0.6, Thickness = 1 })
+	end)
+	b.Activated:Connect(function()
+		scale.Scale = 0.92
+		tween(scale, 0.2, { Scale = 1.1 }, Enum.EasingStyle.Back)
+	end)
 	buttons[name] = b
 	return b
 end
-squareButton(12, "Settings", "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png")
-squareButton(60, "Leaderboard", "rbxasset://textures/ui/Settings/MenuBarIcons/PlayersTabIcon.png")
+squareButton(-30, "Settings", "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png")
+squareButton(-96, "Leaderboard", "rbxasset://textures/ui/Settings/MenuBarIcons/PlayersTabIcon.png")
 
----------------------------------------------------------------- right side: big picture on top, three boxes below
-local right = new("Frame", { Name = "Right", Position = UDim2.new(LEFT_W, 5, 0, 5), Size = UDim2.new(1 - LEFT_W, -5, 1, -5), BackgroundTransparency = 1 }, frame)
-local PIC_H = 0.64
-local picture = new("ImageLabel", { Name = "Picture", Size = UDim2.new(1, 0, PIC_H, 0), BackgroundColor3 = T.PanelHi, BorderSizePixel = 0, Image = T.HomeImage or "", ScaleType = Enum.ScaleType.Crop, ClipsDescendants = true }, right)
-if (T.HomeImage or "") == "" then
-	new("TextLabel", { Name = "Placeholder", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.12), Size = UDim2.new(1, 0, 0, 40), Font = T.Font, TextSize = 26, TextColor3 = T.Text, TextTransparency = 0.25, Text = "TEMPORARY IMAGE" }, picture)
+---------------------------------------------------------------- 3D view + mouse drift (only while the lobby is open)
+local HC = T.HomeCamera
+local VIEW_STEP = "LobbyHomeView"
+local mx, my = 0, 0
+local savedFov
+local function homeStep(dt)
+	local cam = workspace.CurrentCamera
+	local vp = cam.ViewportSize
+	local m = UserInputService:GetMouseLocation()
+	local tx = math.clamp(m.X / math.max(vp.X, 1) * 2 - 1, -1, 1)
+	local ty = math.clamp(m.Y / math.max(vp.Y, 1) * 2 - 1, -1, 1)
+	local a = 1 - math.exp(-dt * 4)
+	mx += (tx - mx) * a
+	my += (ty - my) * a
+	local t = os.clock()
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.FieldOfView = HC.FOV
+	cam.CFrame = CFrame.lookAt(HC.Eye, HC.Look)
+		* CFrame.new(mx * HC.Slide, -my * HC.Slide * 0.5, 0)
+		* CFrame.Angles(math.rad(-my * HC.Pitch + math.sin(t * 0.5) * 0.2), math.rad(-mx * HC.Yaw + math.sin(t * 0.33) * 0.3), 0)
+	-- the menu drifts the other way (no Rotation: a rotated parent turns off ClipsDescendants)
+	left.Position = UDim2.fromOffset(-mx * 16, -my * 10)
+	right.Position = UDim2.new(1, -mx * 10, 0, -my * 6)
 end
--- a soft dark fade at the bottom of the picture
-local fade = new("Frame", { Name = "Fade", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.35), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, picture)
-new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.45) }, fade)
--- double horizontal line under the picture
-line({ Name = "SplitC", Position = UDim2.new(0, 0, PIC_H, 0), Size = UDim2.new(1, 0, 0, 1) }, right)
-line({ Name = "SplitD", Position = UDim2.new(0, 0, PIC_H, 4), Size = UDim2.new(1, 0, 0, 1) }, right)
-local row = new("Frame", { Name = "Boxes", Position = UDim2.new(0, 14, PIC_H, 20), Size = UDim2.new(1, -28, 1 - PIC_H, -34), BackgroundTransparency = 1 }, right)
-new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder }, row)
-for i = 1, 3 do
-	local box = new("Frame", { Name = "Box" .. i, LayoutOrder = i, Size = UDim2.new(0.313, 0, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, BorderSizePixel = 0 }, row)
-	outline(box)
+local streamToken = 0
+local function startView()
+	savedFov = workspace.CurrentCamera.FieldOfView
+	RunService:BindToRenderStep(VIEW_STEP, Enum.RenderPriority.Camera.Value + 5, homeStep)
+	streamToken += 1
+	local token = streamToken
+	task.spawn(function() -- keep the scene loaded (StreamingEnabled)
+		while token == streamToken do
+			pcall(function()
+				player:RequestStreamAroundAsync(HC.Look, 10)
+			end)
+			task.wait(8)
+		end
+	end)
+end
+local function stopView()
+	streamToken += 1
+	RunService:UnbindFromRenderStep(VIEW_STEP)
+	local cam = workspace.CurrentCamera
+	cam.FieldOfView = savedFov or 70
+	cam.CameraType = Enum.CameraType.Custom
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		cam.CameraSubject = humanoid
+	end
 end
 
 ---------------------------------------------------------------- open / close (admin test)
@@ -141,7 +260,47 @@ local KEYS = {
 	Enum.KeyCode.Q, Enum.KeyCode.E, Enum.KeyCode.Z, Enum.KeyCode.F, Enum.KeyCode.T, Enum.KeyCode.C, Enum.KeyCode.G,
 	Enum.KeyCode.X, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Left, Enum.KeyCode.Right,
 }
+-- the match HUD would show through the see-through home page: other screens are switched off while the lobby is
+-- open and switched back on when it closes (only the ones this script switched off). Loading screens (DisplayOrder
+-- above the lobby) are left alone.
+local hidden = {}
+local hideToken = 0
+local function hideOthers()
+	hideToken += 1
+	local token = hideToken
+	task.spawn(function()
+		while token == hideToken do
+			for _, g in ipairs(player.PlayerGui:GetChildren()) do
+				if g ~= gui and g:IsA("ScreenGui") and g.Enabled and g.DisplayOrder <= gui.DisplayOrder and g.Name ~= "MatchLoadingScreen" then
+					hidden[g] = true
+					g.Enabled = false
+				end
+			end
+			task.wait(0.5)
+		end
+	end)
+end
+local function showOthers()
+	hideToken += 1
+	for g in pairs(hidden) do
+		if g.Parent then
+			g.Enabled = true
+		end
+	end
+	hidden = {}
+end
+local viewOn = false
 local function setOpen(open)
+	if open ~= viewOn then
+		viewOn = open
+		if open then
+			startView()
+			hideOthers()
+		else
+			stopView()
+			showOthers()
+		end
+	end
 	gui.Enabled = open
 	player:SetAttribute("InLobby", open)
 	if open then

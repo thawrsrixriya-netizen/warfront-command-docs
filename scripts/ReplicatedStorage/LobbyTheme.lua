@@ -19,5 +19,7 @@ return {
 	Ok = rgb(120, 205, 125),
 	Font = Enum.Font.GothamBlack,
 	FontBold = Enum.Font.GothamBold,
-	HomeImage = "", -- rbxassetid://... picture on the home screen (empty = "TEMPORARY IMAGE" placeholder)
+	-- home page background = the live 3D map seen through this camera (Grad rocket scene). Eye = camera position,
+	-- Look = point it looks at, FOV in degrees; Yaw / Pitch = degrees the view turns toward the mouse, Slide = studs.
+	HomeCamera = { Eye = Vector3.new(11, 4.5, -1510), Look = Vector3.new(-6, 7.5, -1542), FOV = 62, Yaw = 2.5, Pitch = 1.5, Slide = 0.6 },
 }

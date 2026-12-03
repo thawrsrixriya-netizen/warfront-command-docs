@@ -6,6 +6,22 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v623) — Lobby home page: live 3D map background
+- The home page now shows **the real map live** behind the menu: the camera looks at the friend's BM-21 Grad rocket
+  scene. Camera and menu drift with the mouse; hovering a button makes it grow with a white outline.
+- New layout: player card + "WARFRONT COMMAND" logo top-left, big sand **PLAY** + UNIT / SHOP / TRADE (SOON) on the
+  left, Leaderboard / Settings squares top-right. PLAY → map → SQUAD → START works as before.
+- While the lobby is open other ScreenGuis are hidden and come back when it closes; the camera returns to the character.
+- Camera numbers: `LobbyTheme.HomeCamera` (replaces the unused `HomeImage`). Backup: `ServerStorage.LobbyBefore3DHome`.
+- Tested in Play: scene streams in, mouse drift + hover work, PLAY → START reaches the match with HUD and camera back,
+  no lobby errors.
+- **Security:** a new malware copy was found and quarantined: Script `Workspace.BufferPool` (junk-code dropper) that
+  shows a fake **"Error 501 / Studio dependency"** window asking you to paste `require(...GetAsync(...))` into the
+  command bar. **Never run that code.** Moved (disabled) to `ServerStorage.MalwareQuarantine_20261203`. It probably came
+  in with a Toolbox model — check recent inserts.
+- **Impact:** don't move or remove the Grad rocket scene without telling the owner (it is the lobby background).
+  Full-screen GUIs are hidden while the lobby is open unless their DisplayOrder is above 50.
+
 ## 2026-12-03 (v601) — Balance: heavy MG and AC-130 guns
 - Heavy MG (`DefenseConfig.HMG`): **18 damage every 0.4 s** (was 20 every 0.6 s).
 - AC-130 (`WarConfig` AC-130 `Guns`): heavy (big) **100 damage every 5 s** (was 30 / 1.5 s); secondary (middle)

@@ -6,6 +6,14 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v675) — PLAY map: cross-hair follows the mouse exactly
+- Bug: the two cross-hair lines on the map sat ~58 px below the mouse (and the CURSOR grid / elevation readout used
+  the same wrong point). Cause: `UserInputService:GetMouseLocation()` counts the top bar (GuiInset) but GUI
+  `AbsolutePosition` does not. Fix in `LobbyUI.PlayScreen`: subtract `GuiService:GetGuiInset()` before use.
+- Tested in Play: mouse on Dolvin Village → lines cross on the marker, readout GRID F-36 (= its config position).
+- **Impact:** none for the friend. Tip for any GUI code: convert `GetMouseLocation()` with `GetGuiInset()` before
+  comparing it with `AbsolutePosition`.
+
 ## 2026-12-03 (v669) — NEXT / START / BACK look like PLAY; black-white touch on the map's left column
 - New shared module `StarterPlayerScripts.LobbyUI.HudButton`: the home page PLAY look (gold gradient, stripes, black
   round icon, small line + big italic title, corner marks, hover grow + thick white edge).

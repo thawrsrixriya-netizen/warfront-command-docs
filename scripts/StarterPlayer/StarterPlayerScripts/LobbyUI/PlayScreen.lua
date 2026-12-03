@@ -618,7 +618,9 @@ function PlayScreen.new(parentGui, onBack, onNext)
 		end
 		-- cursor readout + cross-hair
 		local vpos, vsize = view.AbsolutePosition, view.AbsoluteSize
-		local lx, ly = m.X - inset.X - (vpos.X - inset.X), m.Y - inset.Y - (vpos.Y - inset.Y)
+		-- GetMouseLocation counts the top bar (GuiInset); AbsolutePosition does not -> convert to GUI space first
+		local gm = m - game:GetService("GuiService"):GetGuiInset()
+		local lx, ly = gm.X - vpos.X, gm.Y - vpos.Y
 		local inside = lx >= 0 and ly >= 0 and lx <= vsize.X and ly <= vsize.Y
 		crossX.Visible, crossY.Visible = inside, inside
 		if inside then

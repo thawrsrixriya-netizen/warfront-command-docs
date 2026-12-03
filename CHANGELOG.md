@@ -6,6 +6,11 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v683) — Lobby scene: owner's joke face in the truck stays put
+- The owner placed an accessory `Workspace.Sigma joker face` in the cab of a Grad truck (a joke). Its Handle was not
+  anchored, so it fell out in Play. Handle anchored + CanCollide off (no scripts inside, checked). Seen in Play.
+- **Impact:** none — just don't delete it by accident 😄 (it is loose in Workspace near the trucks).
+
 ## 2026-12-03 (v676) — Lobby scene: friend's new soldier look kept in place
 - The friend updated the soldier in the Grad scene (lobby background): new face, blood on the bandage. The scene
   parts are now loose in Workspace (ungrouped).

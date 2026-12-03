@@ -9,6 +9,8 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 ## 2026-12-03 (v683) — Lobby scene: owner's joke face in the truck stays put
 - The owner placed an accessory `Workspace.Sigma joker face` in the cab of a Grad truck (a joke). Its Handle was not
   anchored, so it fell out in Play. Handle anchored + CanCollide off (no scripts inside, checked). Seen in Play.
+- Moved into the driver seat of the middle truck (~5.7, 4.3, -1537.3), turned to look out through the windshield (it
+  stuck out of the right door window before). Old CFrame kept in the Handle attribute `OldCFrame`.
 - **Impact:** none — just don't delete it by accident 😄 (it is loose in Workspace near the trucks).
 
 ## 2026-12-03 (v676) — Lobby scene: friend's new soldier look kept in place

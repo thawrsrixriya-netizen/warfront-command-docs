@@ -434,20 +434,7 @@ iconButton.Activated:Connect(function()
 		enterPlacement()
 	end
 end)
-if RunService:IsStudio() then
-	local testButton = button("Place T-72", gui, UDim2.fromOffset(105, 32))
-	testButton.Position = UDim2.new(1, -120, 0, 90)
-	testButton.Text = "Place T-72"
-	local function updateTestButton()
-		testButton.Visible = player:GetAttribute("InLobby") ~= true
-	end
-	updateTestButton()
-	player:GetAttributeChangedSignal("InLobby"):Connect(updateTestButton)
-	testButton.Activated:Connect(function()
-		if InputMode.get() == PLACE and placeT72 then InputMode.exit(PLACE)
-		else enterPlacement(true) end
-	end)
-end
+-- (the Studio-only "Place T-72" test button was removed by the owner on 2026-12-03: T-72 is in the hotbar)
 for i, b in ipairs(slotButtons) do
 	b.Activated:Connect(function()
 		local t = myTanks()[i]

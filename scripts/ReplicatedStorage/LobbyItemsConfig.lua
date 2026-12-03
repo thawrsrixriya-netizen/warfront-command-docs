@@ -4,7 +4,7 @@ return {
 	UnitSlots = 6,
 	SkillSlots = 3,
 	DefenseSlots = 4,
-	LoadoutPoints = 10, -- units cost loadout points (draft: soldier 2, tank 3, special forces 3, T-72 5)
+	LoadoutPoints = 9999, -- TEST value (owner 2026-12-03); the real limit was 10 -- units cost loadout points (draft: soldier 2, tank 3, special forces 3, T-72 5)
 
 	Difficulties = {
 		{ Id = "Easy", Label = "EASY", Waves = 20 },

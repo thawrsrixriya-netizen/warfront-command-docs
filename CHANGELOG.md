@@ -6,6 +6,18 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v580) — Test tools: spawn bots; loadout points 9999
+- Admins only: four buttons above "SHOOT DOWN (TEST)": **BOT: NORMAL**, **BOT: INVINCIBLE**, **BOT: SHOOTER**,
+  **BOT: SHOOTER INVINCIBLE**. Press one, then click the ground to place bots (keep clicking for more); X / Esc /
+  right click / the same button stops. Bots face you, go to `Workspace.TestBots` (max 60) and vanish 3 s after dying.
+  Shooters are static riflemen run by `EnemyShooterServer` (tag `EnemyShooter`).
+  Files: `StarterPlayerScripts.BotTestButtons`, `ServerScriptService.BotTestServer`, `ServerStorage.BotTestTemplate`
+  (copy of the red test rifleman), `Remotes.BotTest` (`"Spawn", kind, pos` / `"Clear"`).
+- The Studio-only "Place T-72" button in `TankControls` was removed (the T-72 is in the hotbar).
+- `LobbyItemsConfig.LoadoutPoints` = **9999** (TEST value; the real limit was 10).
+- **Impact (friend):** you can use these buttons to test your bots / units (admin accounts only). Backup:
+  `ServerStorage.BeforeBotTest`.
+
 ## 2026-12-03 (v578) — AC-130 shots start at the real guns
 - New Attachments in `ReplicatedStorage.AC130Template` (`GunshipWeapons`): `MuzzleMG1` (GAU-12 barrel tip),
   `MuzzleMG2` (side port 2.4 studs behind it), `MuzzleSecondary` (40 mm Bofors), `MuzzleHeavy` (105 mm howitzer).

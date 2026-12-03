@@ -60,7 +60,7 @@ local function castGround(p)
 	local hit = workspace:Raycast(p + Vector3.new(0, 40, 0), Vector3.new(0, -100, 0), groundParams)
 	return hit
 end
-local projection=Projection.new(castGround,.2)
+local projection=Projection.new(castGround,.6) -- 0.6 studs above the ground (owner 2026-12-03, was .2)
 local function onGround(p) return projection:Project(p) end
 
 -- sight lines are dashed, weapon circles solid (WarClient.DashPattern)
@@ -121,18 +121,27 @@ RunService.RenderStepped:Connect(function(dt)
 		local left = onGround(c + dirOf(yaw + half) * r)
 		local right = onGround(c + dirOf(yaw - half) * r)
 		local base = onGround(c)
-		dashed(base, left, D.ConeColor)
-		dashed(base, right, D.ConeColor)
+		-- edges in short pieces that follow the ground (no cutting through hills)
+		for _, side in ipairs({ yaw + half, yaw - half }) do
+			local n = math.clamp(math.ceil(r / 10), 1, 40)
+			local prevP, ph = base, 0
+			for i = 1, n do
+				local p = onGround(c + dirOf(side) * r * i / n)
+				ph = dashed(prevP, p, D.ConeColor, ph)
+				prevP = p
+			end
+		end
 		local prev = left
 		local phase = 0
-		for i = 1, D.ArcSegments do
-			local p = onGround(c + dirOf(yaw + half - (2 * half) * i / D.ArcSegments) * r)
+		local arcN = math.clamp(math.ceil(2 * half * r / 10), D.ArcSegments, 120)
+		for i = 1, arcN do
+			local p = onGround(c + dirOf(yaw + half - (2 * half) * i / arcN) * r)
 			phase = dashed(prev, p, D.ConeColor, phase)
 			prev = p
 		end
 		-- weapon circle
 		local range = prof.WeaponRange
-		local n = D.RingSegments
+		local n = math.clamp(math.ceil(2 * math.pi * range / 10), D.RingSegments, 160)
 		prev = onGround(c + Vector3.new(range, 0, 0))
 		for i = 1, n do
 			local a = 2 * math.pi * i / n

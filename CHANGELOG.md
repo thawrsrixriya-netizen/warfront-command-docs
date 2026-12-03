@@ -6,6 +6,16 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v584) — Sight / range lines no longer sink into the map
+- All unit lines (infantry `VisionDisplay`, BMP / T-72 / BM-21 `BMPVisionDisplay`) float **0.6 studs** above the
+  ground (was 0.2) and every edge is drawn in pieces of at most **10 studs** that each follow the ground. Before, a
+  cone edge was one straight line from the unit to the far end (up to 450 studs), so it cut through hills and
+  buildings. Rings use enough pieces too (max 160–200).
+- `BMPVisionDisplay`: new `[SHARED:LineLift]` helpers `STEP` / `follow()` before `cone()`.
+- Tested: lines visible over the terrain with T-72 + BMP selected; frame rate the same with or without the lines.
+- **Impact (friend):** new cones in `BMPVisionDisplay` should go through `cone()` (or `follow()` for straight
+  edges). Backup: `ServerStorage.BeforeLineLift`.
+
 ## 2026-12-03 (v581) — CLEAR ALL TEST BOTS button
 - Red **CLEAR ALL TEST BOTS** button on top of the bot test buttons (admins only): removes everything in
   `Workspace.TestBots` (`Remotes.BotTest:FireServer("Clear")`). Tested: 4 bots → 0, no errors.

@@ -18,7 +18,7 @@ local function castGround(p)
  local hit=workspace:Raycast(p+Vector3.new(0,15,0),Vector3.new(0,-70,0),params)
  return hit
 end
-local projection=Projection.new(castGround,.22)
+local projection=Projection.new(castGround,.6) -- lines float 0.6 studs above the ground (owner 2026-12-03, was .22)
 local function ground(p) return projection:Project(p) end
 local function line(a,b,color)
  used+=1; local p=pool[used]
@@ -45,16 +45,23 @@ local function commanderYaw(m,dt)
  return v
 end
 -- [SHARED:DashedVision] END
+-- [SHARED:LineLift] owner 2026-12-03: every edge is drawn in short pieces (<= STEP studs) that each follow the ground,
+-- so long cone edges / big rings no longer cut through hills and buildings.
+local STEP=10
+local function follow(from,to,color,dashed,phase)
+ local n=math.clamp(math.ceil((Vector3.new(to.X-from.X,0,to.Z-from.Z)).Magnitude/STEP),1,60)
+ local prev=ground(from)
+ for i=1,n do local p=ground(from:Lerp(to,i/n)); phase=edge(prev,p,color,dashed,phase); prev=p end
+ return phase
+end
 local function cone(c,yaw,prof,dashed)
- local segments=math.max(D.ArcSegments,math.ceil(prof.VisionAngle/6))
  local half=math.rad(prof.VisionAngle/2)
- local base=ground(c)
- local left=ground(c+U.dirOf(yaw+half)*prof.VisionRange)
- local right=ground(c+U.dirOf(yaw-half)*prof.VisionRange)
- if prof.VisionAngle<360 then edge(base,left,D.ConeColor,dashed); edge(base,right,D.ConeColor,dashed) end
- local prev=left
+ local R=prof.VisionRange
+ if prof.VisionAngle<360 then follow(c,c+U.dirOf(yaw+half)*R,D.ConeColor,dashed); follow(c,c+U.dirOf(yaw-half)*R,D.ConeColor,dashed) end
+ local segments=math.clamp(math.ceil(2*half*R/STEP),D.ArcSegments,160)
+ local prev=ground(c+U.dirOf(yaw+half)*R)
  local phase=0
- for i=1,segments do local p=ground(c+U.dirOf(yaw+half-2*half*i/segments)*prof.VisionRange); phase=edge(prev,p,D.ConeColor,dashed,phase); prev=p end
+ for i=1,segments do local p=ground(c+U.dirOf(yaw+half-2*half*i/segments)*R); phase=edge(prev,p,D.ConeColor,dashed,phase); prev=p end
 end
 local tanks=workspace:WaitForChild("CommandTanks")
 RunService:BindToRenderStep("BMPVisionDisplay",Enum.RenderPriority.Camera.Value+11,function(dt)
@@ -90,7 +97,8 @@ RunService:BindToRenderStep("BMPVisionDisplay",Enum.RenderPriority.Camera.Value+
     end
     cone(c,yaw+(rendered and rendered.Turret or m:GetAttribute("TurretYaw") or 0),prof,true)
     local prev=ground(c+Vector3.new(prof.WeaponRange,0,0))
-    for i=1,D.RingSegments do local a=2*math.pi*i/D.RingSegments; local p=ground(c+Vector3.new(math.cos(a)*prof.WeaponRange,0,math.sin(a)*prof.WeaponRange)); line(prev,p,D.RangeColor); prev=p end
+    local ringN=math.clamp(math.ceil(2*math.pi*prof.WeaponRange/STEP),D.RingSegments,200)
+    for i=1,ringN do local a=2*math.pi*i/ringN; local p=ground(c+Vector3.new(math.cos(a)*prof.WeaponRange,0,math.sin(a)*prof.WeaponRange)); line(prev,p,D.RangeColor); prev=p end
    end
   end
  end

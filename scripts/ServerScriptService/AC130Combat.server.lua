@@ -1,4 +1,3 @@
--- ServerScriptService.AC130Combat  (Script)
 -- AC130Combat: one AC-130 per player. Lifecycle entry -> attack (40 s, or 10 s with no
 -- enemies, or R) -> departure beyond the map. Damage is server-side via Damage module.
 -- The plane itself is rendered by every client from AC130Path (smooth, no per-frame replication).
@@ -128,7 +127,8 @@ local function fire(player, st, gun, gunPlan)
 	if gun.Kind == "AOE" then
 		local impact = groundAt(gunPlan.Aim, st)
 		local travel = (impact - origin).Magnitude / SHELL_SPEED
-		CombatFX:FireAllClients("Shell", origin, impact, travel, gun.Style)
+		-- owner 2026-12-03: clients start the shot at the gun's muzzle Attachment on the plane they draw (Muzzle<GunId>)
+		CombatFX:FireAllClients("Shell", origin, impact, travel, gun.Style, player.UserId, "Muzzle" .. gun.Id)
 		task.delay(travel, function()
 			Damage.radial(impact, gun.Spec.BlastRadius + 0.01, { Amount = gun.Spec.Damage, Mode = "XZ", Source = "AC130" .. gun.Id, Player = player })
 			CombatFX:FireAllClients("Explosion", impact, gun.Style)
@@ -141,7 +141,7 @@ local function fire(player, st, gun, gunPlan)
 		end
 		local hitPos = root.Position
 		local travel = (hitPos - origin).Magnitude / SHELL_SPEED
-		CombatFX:FireAllClients("Shell", origin, hitPos, travel, "MG")
+		CombatFX:FireAllClients("Shell", origin, hitPos, travel, "MG", player.UserId, "Muzzle" .. gun.Id)
 		task.delay(travel, function()
 			Damage.apply(model, gun.Spec.Damage, "AC130" .. gun.Id, player)
 			local ground = groundAt(Vector2.new(hitPos.X, hitPos.Z), st)

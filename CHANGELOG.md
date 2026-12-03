@@ -6,6 +6,15 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v578) — AC-130 shots start at the real guns
+- New Attachments in `ReplicatedStorage.AC130Template` (`GunshipWeapons`): `MuzzleMG1` (GAU-12 barrel tip),
+  `MuzzleMG2` (side port 2.4 studs behind it), `MuzzleSecondary` (40 mm Bofors), `MuzzleHeavy` (105 mm howitzer).
+  Before, every gun fired from the centre of the plane.
+- `AC130Combat` sends `("Shell", from, to, time, style, ownerUserId, "Muzzle<GunId>")`; `CombatFXClient` finds the
+  plane it draws (`workspace.AC130Visuals.AC130_<UserId>`) and starts the tracer + flash at that Attachment.
+- Tested: 151 shots in 25 s, every one started at its gun (5–12 studs from the old centre point).
+- **Impact (friend):** keep these Attachments if you change the AC-130 model. Backup: `ServerStorage.BeforeAC130MuzzleFX`.
+
 ## 2026-12-02 (v569) — HUNT button (H): units go and find the enemies themselves
 - New **"H  Hunt"** row in the left command column for infantry, BMP and T-72 (not BM-21); key **H** while the menu
   is open. Toggle: ON stays on until pressed again or until the unit gets a manual order (Move / Fire / Stop / Watch …).

@@ -124,37 +124,124 @@ end
 local BM21Config = require(ReplicatedStorage:WaitForChild("BM21Config"))
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
-local SMOKE = Color3.fromRGB(190, 185, 175)
+local rocketVisual = ReplicatedStorage:WaitForChild("BM21RocketVisual")
+local launchSound = rocketVisual:WaitForChild("LaunchSound")
+local dustTemplate = rocketVisual:WaitForChild("BackblastDust")
+local trailHold, trailFade = 12, 2
+task.spawn(function()
+	pcall(function() ContentProvider:PreloadAsync({rocketVisual, launchSound}) end)
+end)
+
+local function playRocketLaunch(position)
+	local emitter = FX.part({Name = "BM21LaunchAudio", Transparency = 1, CFrame = CFrame.new(position)})
+	local sound = launchSound:Clone()
+	sound.Parent = emitter
+	sound.Ended:Once(function() emitter:Destroy() end)
+	Debris:AddItem(emitter, 12)
+	sound:Play()
+end
 local function rocketStart(model, fallback)
 	local hull = typeof(model) == "Instance" and model:IsDescendantOf(workspace) and model:FindFirstChild("Hull")
 	local launcher = hull and hull:FindFirstChild("Launcher")
 	if launcher then
+		local muzzle = launcher:FindFirstChild("BM21Muzzle", true)
+		if muzzle then return muzzle.WorldPosition, muzzle.WorldCFrame end
 		local cf, size = launcher:GetBoundingBox()
 		return cf.Position + Vector3.new(0, size.Y / 2, 0)
 	end
 	return fallback
 end
-local function rocketFlight(from, to, flight)
+local function kickUpBM21Dust(model, muzzle)
+	local hull = model and model:FindFirstChild("Hull")
+	if not (hull and muzzle) then return end
+	local forward = muzzle.LookVector * Vector3.new(1, 0, 1)
+	if forward.Magnitude < 0.001 then return end
+	local rear = -forward.Unit
+	local right = rear:Cross(Vector3.yAxis)
+	local hullCF = hull:GetPivot()
+	local width = model:GetAttribute("TreeCollisionWidth") or 4
+	local length = model:GetAttribute("TreeCollisionLength") or 11
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = {workspace.CommandTanks, FX.folder()}
+	params.RespectCanCollide = true
+	local rearCount = dustRandom:NextInteger(4, 6)
+	for i = 1, rearCount + 2 do
+		local point
+		if i <= rearCount then
+			point = muzzle.Position + rear * dustRandom:NextNumber(3, length + 4)
+				+ right * dustRandom:NextNumber(-width, width)
+		else
+			local side = i == rearCount + 1 and -1 or 1
+			point = hullCF:PointToWorldSpace(Vector3.new(side * dustRandom:NextNumber(width * 0.6, width + 3),
+				0, dustRandom:NextNumber(-length / 2, length / 2)))
+		end
+		local hit = workspace:Raycast(point + Vector3.yAxis * 12, -Vector3.yAxis * 36, params)
+		if hit then
+			local spot = FX.part({Name = "BM21BackblastDust", Size = Vector3.one * 0.1,
+				Transparency = 1, CFrame = CFrame.new(hit.Position + Vector3.yAxis * 0.15)})
+			local dust = dustTemplate:Clone()
+			dust.Parent = spot
+			dust:Emit(i <= rearCount and 5 or 3)
+			Debris:AddItem(spot, dust.Lifetime.Max / math.max(dust.TimeScale, 0.01) + 0.2)
+		end
+	end
+end
+
+local function createRocketTrail()
+	local carrier = FX.part({Name = "BM21AirTrail", Size = Vector3.one * 0.1, Transparency = 1})
+	local smoke = dustTemplate:Clone()
+	smoke.Name = "FlightSmoke"
+	smoke.Speed = NumberRange.new(0)
+	smoke.Acceleration = Vector3.zero
+	smoke.LockedToPart = false
+	smoke.VelocityInheritance = 0
+	smoke.TimeScale = 1
+	smoke.Lifetime = NumberRange.new(trailHold + trailFade)
+	smoke.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.95), NumberSequenceKeypoint.new(1, 1.9)})
+	smoke.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.55),
+		NumberSequenceKeypoint.new(trailHold / (trailHold + trailFade), 0.65),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	smoke.Parent = carrier
+	return carrier, smoke
+end
+
+local function rocketFlight(from, to, flight, model, muzzle)
 	local dist = (Vector3.new(to.X, 0, to.Z) - Vector3.new(from.X, 0, from.Z)).Magnitude
 	local apex = math.clamp(dist * BM21Config.ArcHeight, 10, 120)
 	local function at(a) return from:Lerp(to, a) + Vector3.new(0, 4 * apex * a * (1 - a), 0) end
-	local rocket = FX.part({ Name = "BM21Rocket", Size = Vector3.new(0.35, 0.35, 2.4), Color = Color3.fromRGB(255, 150, 60), Material = Enum.Material.Neon, CFrame = CFrame.new(from) })
+	local rocket = rocketVisual:Clone()
+	rocket.Name = "BM21Rocket"
+	rocket.LaunchSound:Destroy()
+	local departure = at(0.01) - from
+	rocket.CFrame = CFrame.lookAlong(from, departure.Unit)
+	rocket.Parent = workspace
+	playRocketLaunch(from)
 	FX.muzzleFlash(from, 2.5)
-	local start, lastPuff = os.clock(), 0
+	kickUpBM21Dust(model, muzzle)
+	local carrier, trail = createRocketTrail()
+	local function leaveSmoke()
+		carrier.CFrame = rocket.CFrame * CFrame.new(0, 0, rocket.Size.Z / 2)
+		trail:Emit(1)
+	end
+	leaveSmoke()
+	local start, lastPuff = os.clock(), os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local a = math.clamp((os.clock() - start) / math.max(flight, 0.05), 0, 1)
-		local p, ahead = at(a), at(math.min(a + 0.01, 1))
-		if (ahead - p).Magnitude > 1e-3 then rocket.CFrame = CFrame.lookAt(p, ahead) else rocket.CFrame = CFrame.new(p) end
-		if os.clock() - lastPuff > 0.05 then
-			lastPuff = os.clock()
-			local puff = FX.part({ Name = "RocketSmoke", Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1), Color = SMOKE, Transparency = 0.35, CFrame = CFrame.new(p) })
-			TweenService:Create(puff, TweenInfo.new(1.2), { Size = Vector3.new(4, 4, 4), Transparency = 1 }):Play()
-			game:GetService("Debris"):AddItem(puff, 1.3)
+		local p = at(a)
+		local tangent = to - from + Vector3.yAxis * (4 * apex * (1 - 2 * a))
+		if tangent.Magnitude > 1e-3 then rocket.CFrame = CFrame.lookAlong(p, tangent.Unit) end
+		local now = os.clock()
+		if now - lastPuff >= 0.06 then
+			lastPuff = now
+			leaveSmoke()
 		end
 		if a >= 1 then
 			conn:Disconnect()
 			rocket:Destroy()
+			Debris:AddItem(carrier, trailHold + trailFade + 0.2)
 			FX.flash(to + Vector3.new(0, 2, 0), 16, FX.Colors.Fire, 0.35)
 			FX.flash(to + Vector3.new(0, 1.2, 0), 8, FX.Colors.Yellow, 0.2)
 			FX.blastRing(to, BM21Config.BlastRadius * 2, Color3.fromRGB(255, 140, 40), 0.4)
@@ -168,13 +255,18 @@ end
 CombatFX.OnClientEvent:Connect(function(kind, a, b, c, d, sourceModel, muzzleName)
 	if kind == "Rocket" then
 		-- a = BM-21 model, b = server start, c = landing point, d = flight time (s)
-		rocketFlight(rocketStart(a, b), c, d)
+		local origin, muzzle = rocketStart(a, b)
+		rocketFlight(origin, c, d, a, muzzle)
 		return
 	end
 	if kind == "Explosion" then
 		FX.explosion(a, b)
 	elseif kind == "Shell" then
 		-- a = from, b = to, c = travel time, d = style (sourceModel + muzzleName: start at that Attachment)
+		if type(sourceModel) == "number" then -- AC-130: sourceModel = owner UserId -> the plane this client draws
+			local planes = workspace:FindFirstChild("AC130Visuals")
+			sourceModel = planes and planes:FindFirstChild("AC130_" .. sourceModel) or nil
+		end
 		a = muzzleOf(sourceModel, muzzleName) or a
 		local color = TRACER_COLORS[math.random(1, #TRACER_COLORS)]
 		local width = (d == "Heavy" and 0.9) or (d == "Secondary" and 0.6) or 0.3

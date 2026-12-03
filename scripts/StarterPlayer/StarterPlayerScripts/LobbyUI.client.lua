@@ -2,8 +2,8 @@
 -- Home page (owner, 2026-12-03): the live 3D map behind the menu (camera LobbyTheme.HomeCamera on the friend's Grad
 -- rocket scene). Camera and menu drift with the mouse. Top-left: player card + logo; left: PLAY (big) / UNIT / SHOP /
 -- TRADE (SOON); top-right: settings + leaderboard squares. Hover = the button grows with a white outline.
--- Colours: LobbyTheme.Hud (cyan lines, orange PLAY) - the same as the PLAY map and SQUAD pages. Changing page plays a
--- short wipe (navy band with a cyan edge).
+-- Colours: LobbyTheme.Hud (gold lines, white edges, black, bright gold PLAY) - the same as the PLAY map and SQUAD pages. Changing page plays a
+-- short wipe (black band with a gold edge).
 -- PLAY opens the battlefield map (child module PlayScreen). UNIT, SHOP, TRADE and the two squares do nothing yet.
 -- While the lobby is open it covers the match and swallows game keys. START on the SQUAD screen shows the friend's
 -- loading screen (ReplicatedFirst.WarfrontLoading.Template), closes the lobby behind it and fades into the match
@@ -140,7 +140,7 @@ local function menuButton(y, key, title, sub, opts)
 	end
 	local scale = new("UIScale", {}, b)
 	local baseStroke = big and 0.3 or 0.45
-	local baseColor = big and H.OrangeHi or H.Cyan
+	local baseColor = big and H.OrangeHi or H.Edge
 	local stroke = new("UIStroke", { Color = baseColor, Thickness = 1, Transparency = baseStroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 	stripes(b, big and 0.82 or 0.9)
 	local strip = new("Frame", { Name = "Accent", Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = big and H.Bg or (disabled and H.CyanDim or H.Orange), BorderSizePixel = 0 }, b)
@@ -191,7 +191,7 @@ menuButton(334, "TRADE", "TRADE", "TRADE WITH PLAYERS", { disabled = true })
 local function squareButton(x, name, icon)
 	local b = new("ImageButton", { Name = name, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, x, 0, 28), Size = UDim2.fromOffset(54, 54), BackgroundColor3 = H.Panel, BackgroundTransparency = 0.25, BorderSizePixel = 0, Image = "" }, right)
 	local scale = new("UIScale", {}, b)
-	local stroke = new("UIStroke", { Color = H.Cyan, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	local stroke = new("UIStroke", { Color = H.Edge, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 	new("ImageLabel", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 1, Image = icon, ImageColor3 = H.Text }, b)
 	b.MouseEnter:Connect(function()
 		tween(scale, 0.14, { Scale = 1.1 })

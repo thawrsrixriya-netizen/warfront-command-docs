@@ -43,7 +43,7 @@ local function label(parent, props)
 	return l
 end
 local function stroke(p, color, transparency, thickness)
-	return new("UIStroke", { Color = color or C.Cyan, Transparency = transparency or 0.45, Thickness = thickness or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p)
+	return new("UIStroke", { Color = color or C.Edge, Transparency = transparency or 0.45, Thickness = thickness or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p)
 end
 local function brackets(p, color, len, thick, out)
 	out = out or 0
@@ -131,7 +131,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	new("Frame", { Name = "Rule", Position = UDim2.new(0, 24, 0, TOP - 14), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = C.CyanDim, BorderSizePixel = 0 }, top)
 	new("Frame", { Name = "RuleAccent", Position = UDim2.new(0, 24, 0, TOP - 15), Size = UDim2.fromOffset(90, 3), BackgroundColor3 = C.Cyan, BorderSizePixel = 0 }, top)
 	local back = new("TextButton", { Name = "Back", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 18), Size = UDim2.fromOffset(150, 44), BackgroundColor3 = C.Panel, BorderSizePixel = 0, Font = Enum.Font.GothamBlack, TextSize = 20, TextColor3 = C.Text, Text = "BACK", AutoButtonColor = false, ZIndex = 5 }, root)
-	local backStroke = stroke(back, C.Cyan, 0.3)
+	local backStroke = stroke(back, C.Edge, 0.3)
 	brackets(back, C.Cyan, 8, 2, 3)
 	back.MouseEnter:Connect(function()
 		tween(back, 0.12, { BackgroundColor3 = C.PanelHi })
@@ -150,7 +150,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	------------------------------------------------------------ upper area: player 2, operator (avatar), briefing + START
 	local upper = new("Frame", { Name = "Upper", Position = UDim2.new(0, 24, 0, TOP), Size = UDim2.new(1, -48, 0.52, -TOP - 12), BackgroundTransparency = 1 }, root)
 	local charBox = new("Frame", { Name = "Character", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 240, 1, 0), BackgroundColor3 = C.Panel, BorderSizePixel = 0, ClipsDescendants = true }, upper)
-	stroke(charBox, C.Cyan, 0.45)
+	stroke(charBox, C.Edge, 0.45)
 	brackets(charBox, C.Cyan, 14, 2, 0)
 	local charHead = new("Frame", { Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = C.PanelHi, BorderSizePixel = 0 }, charBox)
 	label(charHead, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), Font = MONO, TextSize = 12, TextColor3 = C.Cyan, TextXAlignment = Enum.TextXAlignment.Left, Text = "OPERATOR" })
@@ -169,8 +169,8 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	end)
 
 	local p2 = new("TextButton", { Name = "Player2", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0.5, -150, 0.45, 0), Size = UDim2.fromOffset(84, 84), BackgroundColor3 = C.Panel, BorderSizePixel = 0, Font = Enum.Font.GothamBlack, TextSize = 40, TextColor3 = C.Cyan, Text = "+", AutoButtonColor = false }, upper)
-	local p2Stroke = stroke(p2, C.Cyan, 0.4)
-	p2Stroke:SetAttribute("Base", C.Cyan)
+	local p2Stroke = stroke(p2, C.Edge, 0.4)
+	p2Stroke:SetAttribute("Base", C.Edge)
 	brackets(p2, C.Cyan, 10, 2, 3)
 	addHover(p2, p2Stroke)
 	label(upper, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -192, 0.45, 50), Size = UDim2.fromOffset(160, 18), TextSize = 14, Text = "PLAYER 2" })
@@ -178,7 +178,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 
 	-- briefing (real numbers) above START
 	local brief = new("Frame", { Name = "Briefing", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 320, 1, -96), BackgroundColor3 = C.Panel, BackgroundTransparency = 0.1, BorderSizePixel = 0 }, upper)
-	stroke(brief, C.Cyan, 0.5)
+	stroke(brief, C.Edge, 0.5)
 	local briefHead = new("Frame", { Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = C.PanelHi, BorderSizePixel = 0 }, brief)
 	hatch(briefHead, { Size = UDim2.fromOffset(32, 26), BackgroundTransparency = 0.6 }, C.Orange, 0.2)
 	label(briefHead, { Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 1, 0), Font = MONO, TextSize = 13, TextColor3 = C.Cyan, TextXAlignment = Enum.TextXAlignment.Left, Text = "BRIEFING" })
@@ -236,7 +236,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	local function refreshDifficulty()
 		for id, d in pairs(diffButtons) do
 			local on = id == state.Difficulty
-			d.Stroke.Color = on and C.Orange or C.Cyan
+			d.Stroke.Color = on and C.Orange or C.Edge
 			d.Stroke:SetAttribute("Base", d.Stroke.Color)
 			d.Stroke.Transparency = on and 0 or 0.6
 			d.Title.TextColor3 = on and C.Orange or C.Text
@@ -247,7 +247,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	local nd = #Items.Difficulties
 	for i, d in ipairs(Items.Difficulties) do
 		local b = new("TextButton", { Name = d.Id, Text = "", AutoButtonColor = false, Position = UDim2.new(0, 0, (i - 1) / nd, HEAD + 4 - (i - 1) * (HEAD + 4) / nd), Size = UDim2.new(1, 0, 1 / nd, -(HEAD + 4) / nd - 6), BackgroundColor3 = C.Panel, BorderSizePixel = 0 }, diffCol)
-		local st = stroke(b, C.Cyan, 0.6)
+		local st = stroke(b, C.Edge, 0.6)
 		addHover(b, st)
 		local tick = new("Frame", { Name = "Tick", Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = C.Orange, BorderSizePixel = 0, Visible = false }, b)
 		local t = label(b, { Size = UDim2.new(1, 0, 0.7, 0), Font = Enum.Font.GothamBlack, TextSize = 22, Text = d.Label })
@@ -323,7 +323,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	------------------------------------------------------------ inventory
 	header(bottom, "YOUR ITEMS (FROM SHOP)", { Position = UDim2.fromScale(0.42, 0), Size = UDim2.new(0.58, 0, 0, 20) })
 	local inv = new("Frame", { Name = "Inventory", Position = UDim2.new(0.42, 0, 0, HEAD + 4), Size = UDim2.new(0.58, 0, 1, -(HEAD + 4)), BackgroundColor3 = C.Panel, BackgroundTransparency = 0.05, BorderSizePixel = 0 }, bottom)
-	local invStroke = stroke(inv, C.Cyan, 0.45)
+	local invStroke = stroke(inv, C.Edge, 0.45)
 	brackets(inv, C.Cyan, 14, 2, 0)
 	-- details strip
 	local detail = new("Frame", { Name = "Detail", Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -24, 0, 64), BackgroundColor3 = C.PanelHi, BorderSizePixel = 0 }, inv)
@@ -343,7 +343,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 	function focusItems()
 		-- brief white flash on the items box so the eye follows the jump
 		invStroke.Color, invStroke.Transparency = C.Text, 0
-		tween(invStroke, 0.35, { Color = C.Cyan, Transparency = 0.45 })
+		tween(invStroke, 0.35, { Color = C.Edge, Transparency = 0.45 })
 	end
 
 	local function usedPoints()
@@ -440,7 +440,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 
 	for order, t in ipairs({ { "Unit", "UNITS" }, { "Skill", "SKILLS" }, { "Defense", "DEFENSE" } }) do
 		local b = new("TextButton", { Name = t[1], LayoutOrder = order, Size = UDim2.fromOffset(120, 30), BackgroundColor3 = C.Slot, BorderSizePixel = 0, Font = Enum.Font.GothamBlack, TextSize = 13, TextColor3 = C.Text, Text = t[2], AutoButtonColor = false }, tabRow)
-		local st = stroke(b, C.Cyan, 0.6)
+		local st = stroke(b, C.Edge, 0.6)
 		tabs[t[1]] = { Button = b, Stroke = st }
 		addHover(b, st)
 		b.Activated:Connect(function()
@@ -469,7 +469,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 				f.Button.BackgroundColor3 = item and C.SlotFull or C.Slot
 				f.Extra.Text = (item and item.Points) and (item.Points .. " PTS") or ""
 				f.Bar.Visible = item ~= nil
-				local base = item and C.Cyan or C.CyanDim
+				local base = item and C.Edge or C.CyanDim
 				f.Stroke:SetAttribute("Base", base)
 				f.Stroke.Color = f.Button:GetAttribute("Hovered") and HOVER or base
 				f.Stroke.Transparency = item and 0.2 or 0.1
@@ -479,7 +479,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 			local on = id == currentTab
 			t.Button.BackgroundColor3 = on and C.PanelHi or C.Slot
 			t.Button.TextColor3 = on and C.Orange or C.Text
-			local base = on and C.Orange or C.Cyan
+			local base = on and C.Orange or C.Edge
 			t.Stroke:SetAttribute("Base", base)
 			if not t.Button:GetAttribute("Hovered") then
 				t.Stroke.Color = base
@@ -496,7 +496,7 @@ function SquadScreen.new(parentGui, onBack, onStart)
 		-- START + briefing
 		local ready = #state.Units > 0
 		start.BackgroundColor3 = ready and C.Orange or C.Panel
-		startStroke.Color = ready and C.Orange or C.Cyan
+		startStroke.Color = ready and C.Orange or C.Edge
 		startStroke.Transparency = ready and 0 or 0.6
 		startText.TextColor3 = ready and C.Bg or C.Muted
 		startHint.TextColor3 = ready and C.Bg or C.Orange

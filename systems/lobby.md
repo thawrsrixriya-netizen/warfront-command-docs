@@ -26,14 +26,14 @@ player sees on join, drawn over the match.
   back on when it closes (only the ones the lobby switched off). Screens with DisplayOrder above 50 (loading screens)
   are left alone. On close the camera goes back to the character (`Custom`, FOV restored).
 - Backup of the old 2D home page: `ServerStorage.LobbyBefore3DHome`.
-- **Colours (since v665, option A):** every lobby page uses `LobbyTheme.Hud` — dark navy, cyan lines/frames, orange for
-  the main action. Home: PLAY is orange (cyan corner marks), UNIT / SHOP / TRADE have cyan edges + orange strip, logo
-  "COMMAND" is orange, player card + squares are cyan. The old keys at the top of `LobbyTheme` stay for other scripts
-  (`BM21RocketHUD`). Backup: `ServerStorage.LobbyBeforeColorA`.
-- **Page change wipe:** PLAY, BACK and NEXT play a short wipe (navy band with a cyan edge sweeps left → right, ~0.5 s);
+- **Colours (since v666): gold + white + black** on every lobby page (`LobbyTheme.Hud`): black backgrounds, gold
+  lines / contour lines / labels / corner marks, thin white edges, bright gold for PLAY / NEXT / START and the selected
+  item. (v665 was cyan + orange; backup `ServerStorage.LobbyBeforeGold`.) The `Hud` key names stay (`Cyan` = main
+  gold, `Orange` = bright gold, `Edge` = white). The old keys at the top of `LobbyTheme` stay for `BM21RocketHUD`.
+- **Page change wipe:** PLAY, BACK and NEXT play a short wipe (black band with a gold edge sweeps left → right, ~0.5 s);
   the pages swap while it covers the screen.
 ## PLAY screen (battlefield map) — `LobbyUI.PlayScreen` (child module) + `ReplicatedStorage.LobbyMapConfig`
-**Tactical HUD style since 2026-12-03 (v663):** dark navy, cyan lines, orange for the selected place / warnings.
+**Tactical HUD style since 2026-12-03 (v663)**, colours from `LobbyTheme.Hud` (gold + white + black since v666; was cyan + orange).
 Backup of the old version: `ServerStorage.PlayScreenBeforeHUD`.
 - **Top bar:** `MAP` title, "OPERATIONS MAP // THEATER: VELMORIA", orange hatching, **BACK** (top right).
 - **Centre = the map** (between the two columns, with corner marks, A–I / 10–90 coordinates and a cross-hair that
@@ -58,7 +58,7 @@ Backup of the old version: `ServerStorage.PlayScreenBeforeHUD`.
 - The SQUAD screen uses the same HUD style (since v664).
 
 ## SQUAD screen (after NEXT) — `LobbyUI.SquadScreen` + `ReplicatedStorage.LobbyItemsConfig`
-**Tactical HUD style since 2026-12-03 (v664)**, same look as the PLAY map (navy, cyan lines, orange = main action /
+**Tactical HUD style since 2026-12-03 (v664)**, same look and colours as the PLAY map (`LobbyTheme.Hud`, main action /
 selected). Backup of the old version: `ServerStorage.SquadScreenBeforeHUD`. Behaviour unchanged.
 - Top: `SQUAD` title + `TARGET: <place>`, **BACK** (top right). Upper area: **PLAYER 2** "+" box (invite — soon), the
   player's avatar in an **OPERATOR** frame (scan line moves over it), a **BRIEFING** readout (target, difficulty,

@@ -173,7 +173,7 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	new("Frame", { Name = "Rule", Position = UDim2.new(0, 24, 0, TOP - 14), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = C.CyanDim, BorderSizePixel = 0 }, top)
 	new("Frame", { Name = "RuleAccent", Position = UDim2.new(0, 24, 0, TOP - 15), Size = UDim2.fromOffset(90, 3), BackgroundColor3 = C.Cyan, BorderSizePixel = 0 }, top)
 	local back = new("TextButton", { Name = "Back", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 18), Size = UDim2.fromOffset(150, 44), BackgroundColor3 = C.Panel, BorderSizePixel = 0, Font = Enum.Font.GothamBlack, TextSize = 20, TextColor3 = C.Text, Text = "BACK", AutoButtonColor = false, ZIndex = 5 }, root)
-	local backStroke = new("UIStroke", { Color = C.Cyan, Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, back)
+	local backStroke = new("UIStroke", { Color = C.Edge, Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, back)
 	brackets(back, C.Cyan, 8, 2, 3)
 	back.MouseEnter:Connect(function()
 		tween(back, 0.12, { BackgroundColor3 = C.PanelHi })
@@ -236,7 +236,7 @@ function PlayScreen.new(parentGui, onBack, onNext)
 
 	-- frame around the map (outside the clip): thin edge, corner marks, coordinates
 	local frameBox = new("Frame", { Name = "MapFrame", Position = view.Position, Size = view.Size, BackgroundTransparency = 1, ZIndex = 5 }, root)
-	new("UIStroke", { Color = C.Cyan, Transparency = 0.6, Thickness = 1 }, frameBox)
+	new("UIStroke", { Color = C.Edge, Transparency = 0.6, Thickness = 1 }, frameBox)
 	brackets(frameBox, C.Cyan, 18, 2, 4)
 	for i = 1, 9 do
 		label(frameBox, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(i / 10, 0, 1, 6), Size = UDim2.fromOffset(30, 12), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Muted, Text = string.format("%02d", i * 10) })
@@ -394,12 +394,12 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	header(left, 0, "THEATER")
 	local globe = new("Frame", { Name = "Globe", Position = UDim2.fromOffset(0, 28), Size = UDim2.fromOffset(110, 110), BackgroundColor3 = C.Panel, BorderSizePixel = 0 }, left)
 	round(globe)
-	new("UIStroke", { Color = C.Cyan, Thickness = 1.5, Transparency = 0.1 }, globe)
+	new("UIStroke", { Color = C.Edge, Thickness = 1.5, Transparency = 0.1 }, globe)
 	local meridians = {}
 	for k = 1, 3 do
 		local m = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 1), BackgroundTransparency = 1 }, globe)
 		round(m)
-		new("UIStroke", { Color = C.Cyan, Thickness = 1, Transparency = 0.45 }, m)
+		new("UIStroke", { Color = C.Edge, Thickness = 1, Transparency = 0.45 }, m)
 		meridians[k] = m
 	end
 	for _, yy in ipairs({ 0.3, 0.5, 0.7 }) do
@@ -422,11 +422,11 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	header(left, 156, "SECTOR SCAN")
 	local radar = new("Frame", { Name = "Radar", Position = UDim2.fromOffset(0, 184), Size = UDim2.fromOffset(130, 130), BackgroundColor3 = C.Panel, BorderSizePixel = 0, ClipsDescendants = true }, left)
 	round(radar)
-	new("UIStroke", { Color = C.Cyan, Thickness = 1.5, Transparency = 0.1 }, radar)
+	new("UIStroke", { Color = C.Edge, Thickness = 1.5, Transparency = 0.1 }, radar)
 	for _, s in ipairs({ 0.66, 0.33 }) do
 		local r = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(s, s), BackgroundTransparency = 1 }, radar)
 		round(r)
-		new("UIStroke", { Color = C.Cyan, Thickness = 1, Transparency = 0.6 }, r)
+		new("UIStroke", { Color = C.Edge, Thickness = 1, Transparency = 0.6 }, r)
 	end
 	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.Cyan, BackgroundTransparency = 0.7, BorderSizePixel = 0 }, radar)
 	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.Cyan, BackgroundTransparency = 0.7, BorderSizePixel = 0 }, radar)
@@ -459,7 +459,7 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	------------------------------------------------------------ right column: TARGET AREA panel + NEXT
 	local right = new("Frame", { Name = "RightColumn", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, TOP), Size = UDim2.new(0, RIGHT - 64, 1, -(TOP + BOTTOM) + 30), BackgroundTransparency = 1 }, root)
 	local panel = new("Frame", { Name = "Panel", Size = UDim2.new(1, 0, 1, -122), BackgroundColor3 = C.Panel, BackgroundTransparency = 0.05, BorderSizePixel = 0, ClipsDescendants = true }, right)
-	new("UIStroke", { Color = C.Cyan, Thickness = 1, Transparency = 0.45 }, panel)
+	new("UIStroke", { Color = C.Edge, Thickness = 1, Transparency = 0.45 }, panel)
 	local pHead = new("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.PanelHi, BorderSizePixel = 0 }, panel)
 	hatch(pHead, { Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(36, 30), BackgroundTransparency = 0.6 }, C.Orange, 0.2)
 	label(pHead, { Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -56, 1, 0), TextSize = 13, Text = "TARGET AREA" })
@@ -478,7 +478,7 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	local slots = {}
 	for i, w in ipairs(Map.WeatherSlots) do
 		local slot = new("Frame", { Name = w.Key, Position = UDim2.new((i - 1) / 4, i == 1 and 0 or 3, 0, 298), Size = UDim2.new(0.25, -4, 0, 70), BackgroundColor3 = C.PanelHi, BorderSizePixel = 0 }, pBody)
-		local st = new("UIStroke", { Color = C.Cyan, Thickness = 1, Transparency = 0.5 }, slot)
+		local st = new("UIStroke", { Color = C.Edge, Thickness = 1, Transparency = 0.5 }, slot)
 		local icon = label(slot, { Name = "Icon", Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 34), Font = Enum.Font.GothamBold, TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Text, Text = w.Icon })
 		local lbl = label(slot, { Name = "Label", Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 18), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Text, Text = w.Label })
 		slots[w.Key] = { Frame = slot, Stroke = st, Icon = icon, Label = lbl }
@@ -486,7 +486,7 @@ function PlayScreen.new(parentGui, onBack, onNext)
 	local empty = label(panel, { Name = "Empty", Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 1, -30), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Muted, Text = "NO AREA SELECTED\n\nCLICK A MARKER ON THE MAP" })
 
 	local nextBtn = new("TextButton", { Name = "Next", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 104), BackgroundColor3 = C.Panel, BorderSizePixel = 0, Text = "", AutoButtonColor = false, ZIndex = 5 }, right)
-	local nextStroke = new("UIStroke", { Color = C.Cyan, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, nextBtn)
+	local nextStroke = new("UIStroke", { Color = C.Edge, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, nextBtn)
 	brackets(nextBtn, C.Cyan, 12, 2, 4)
 	local nextScale = new("UIScale", {}, nextBtn)
 	local nextText = label(nextBtn, { Name = "Label", Size = UDim2.new(1, 0, 1, -18), Font = Enum.Font.GothamBlack, TextSize = 40, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Muted, Text = "NEXT  \u{00BB}", ZIndex = 5 })
@@ -495,7 +495,7 @@ function PlayScreen.new(parentGui, onBack, onNext)
 		nextBtn:SetAttribute("Enabled", enabled)
 		nextBtn.BackgroundColor3 = enabled and C.Orange or C.Panel
 		nextText.TextColor3 = enabled and C.Bg or C.Muted
-		nextStroke.Color = enabled and C.Orange or C.Cyan
+		nextStroke.Color = enabled and C.Orange or C.Edge
 		nextStroke.Transparency = enabled and 0 or 0.6
 		nextHint.TextColor3 = enabled and C.Bg or C.Muted
 		nextHint.Text = enabled and "DEPLOY TO SQUAD SETUP" or (selected and "LOCKED - COMING SOON" or "SELECT A BATTLEFIELD")

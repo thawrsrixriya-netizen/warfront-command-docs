@@ -6,6 +6,16 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-03 (v666–667) — Lobby colours: gold + white + black
+- Owner's request: gold as the main colour instead of cyan, white edges, black in the middle. All three lobby pages
+  (home, PLAY map, SQUAD) changed together through `LobbyTheme.Hud`.
+- Gold: lines, contour lines, labels, corner marks, radar / globe, wipe edge. White: thin frame edges, coastline,
+  rivers. Bright gold fill: PLAY / NEXT / START, selected marker, equipped items. Backgrounds black.
+- `Hud` gained `Edge` (white); frame strokes on all pages now use it. Other `Hud` key names unchanged.
+- Backup of the cyan/orange version: `ServerStorage.LobbyBeforeGold`.
+- Tested in Play: home → map → SQUAD → START reaches the match, no errors.
+- **Impact:** none for the friend.
+
 ## 2026-12-03 (v665) — One colour scheme for the whole lobby (cyan + orange) + page wipe
 - The home page was sand/black while the PLAY map and SQUAD pages are cyan/orange. Now all three use the same
   colours from **`LobbyTheme.Hud`**: navy, cyan lines and frames, orange PLAY / NEXT / START and selected items.

@@ -19,19 +19,23 @@ return {
 	Ok = rgb(120, 205, 125),
 	Font = Enum.Font.GothamBlack,
 	FontBold = Enum.Font.GothamBold,
-	-- "Tactical HUD" colours used by EVERY lobby page (home, PLAY map, SQUAD) since 2026-12-03 (option A):
-	-- dark navy, cyan lines, orange = main action (PLAY / NEXT / START), selected item and warnings.
+	-- Colours used by EVERY lobby page (home, PLAY map, SQUAD). Since 2026-12-03 (v666): GOLD + WHITE + BLACK -
+	-- black backgrounds, gold as the main colour (lines, contour lines, labels, corner marks), white thin edges,
+	-- bright gold fill for the main action (PLAY / NEXT / START) and the selected item.
+	-- Key names are kept from the first (cyan/orange) version so the pages need no renames:
+	--   Cyan = main gold, CyanDim = dark gold, Orange = bright gold (main action / selected), Edge = white edges.
 	-- Change a colour here and all three pages follow. (The keys above stay for other scripts, e.g. BM21RocketHUD.)
 	Hud = {
-		Bg = rgb(6, 15, 23), BgB = rgb(10, 24, 35),
-		Sea = rgb(8, 20, 30), Land = rgb(12, 33, 46),
-		Contour = rgb(58, 176, 198), Coast = rgb(130, 230, 244), Depth = rgb(38, 104, 124),
-		Grid = rgb(54, 136, 156), River = rgb(70, 140, 214), Road = rgb(110, 184, 200),
-		Cyan = rgb(98, 216, 234), CyanDim = rgb(44, 108, 126),
-		Orange = rgb(244, 112, 56), OrangeHi = rgb(255, 150, 96), OrangeDim = rgb(140, 66, 38),
-		Panel = rgb(8, 21, 31), PanelHi = rgb(15, 35, 49), Slot = rgb(11, 27, 39), SlotFull = rgb(18, 42, 58),
-		Text = rgb(222, 244, 248), Muted = rgb(100, 138, 148), Ok = rgb(110, 230, 150),
-		Unit = rgb(86, 170, 244), Skill = rgb(244, 112, 56), Defense = rgb(120, 220, 140),
+		Bg = rgb(8, 8, 9), BgB = rgb(20, 19, 17),
+		Sea = rgb(11, 11, 12), Land = rgb(25, 23, 19),
+		Contour = rgb(190, 160, 92), Coast = rgb(240, 234, 218), Depth = rgb(85, 74, 50),
+		Grid = rgb(140, 124, 88), River = rgb(200, 196, 184), Road = rgb(176, 160, 122),
+		Cyan = rgb(218, 184, 104), CyanDim = rgb(112, 96, 62),
+		Orange = rgb(236, 196, 110), OrangeHi = rgb(250, 224, 156), OrangeDim = rgb(130, 104, 56),
+		Edge = rgb(236, 234, 228),
+		Panel = rgb(13, 13, 14), PanelHi = rgb(28, 26, 22), Slot = rgb(17, 17, 18), SlotFull = rgb(34, 31, 25),
+		Text = rgb(246, 244, 238), Muted = rgb(138, 134, 124), Ok = rgb(120, 205, 125),
+		Unit = rgb(120, 180, 235), Skill = rgb(236, 140, 70), Defense = rgb(130, 205, 120),
 	},
 	-- home page background = the live 3D map seen through this camera (Grad rocket scene). Eye = camera position,
 	-- Look = point it looks at, FOV in degrees; Yaw / Pitch = degrees the view turns toward the mouse, Slide = studs.

@@ -6,6 +6,19 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-04 (v708) — SQUAD screen rebuilt: holo table with 6 pads (layout "B+")
+- Owner picked layout B+ from 3 mock-ups. The squad is now 6 **pads on a holographic table** with the real 3D unit
+  models; **pad number = hotbar key** in the match (empty pads stay empty in the hotbar).
+- Click a pad → picker with model pictures (move/swap between pads, `[ SHOP ]` for not owned); hover → SWAP / REMOVE
+  card; loadout points bar. Small COMMANDER card with your own 3D avatar (drag to turn); BRIEFING; skill/defense tiles
+  with the same picker; difficulty + START at the bottom.
+- New `ServerScriptService.LobbyModelsServer`: copies the unit templates (read only) to `ReplicatedStorage.LobbyModels`
+  for display.
+- Tested in Play: T-72 on pad 3, BM-21 on pad 5 → START → hotbar 1 BMP, 2 INF, 3 T-72, 4 empty, 5 BM-21, 6 empty;
+  `LobbyUnits` = `BMP,Infantry,T72,,BM21,`. No errors from the lobby.
+- **Impact:** for the friend — when you add a new unit with a lobby card, tell the owner its template name (one line in
+  `LobbyModelsServer`). Don't rename the 4 templates listed above.
+
 ## 2026-12-03 (v683) — Lobby scene: owner's joke face in the truck stays put
 - The owner placed an accessory `Workspace.Sigma joker face` in the cab of a Grad truck (a joke). Its Handle was not
   anchored, so it fell out in Play. Handle anchored + CanCollide off (no scripts inside, checked). Seen in Play.

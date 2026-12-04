@@ -64,19 +64,27 @@ Backup of the old version: `ServerStorage.PlayScreenBeforeHUD`.
 - The SQUAD screen uses the same HUD style (since v664).
 
 ## SQUAD screen (after NEXT) — `LobbyUI.SquadScreen` + `ReplicatedStorage.LobbyItemsConfig`
-**Tactical HUD style since 2026-12-03 (v664)**, same look and colours as the PLAY map (`LobbyTheme.Hud`, main action /
-selected). Backup of the old version: `ServerStorage.SquadScreenBeforeHUD`. Behaviour unchanged.
-- Top: `SQUAD` title + `TARGET: <place>`, **BACK** (top right). Upper area: **PLAYER 2** "+" box (invite — soon), the
-  player's avatar in an **OPERATOR** frame (scan line moves over it), a **BRIEFING** readout (target, difficulty,
-  units / skills / defense equipped, loadout points — all live) and **START »** (orange with at least one unit; grey
-  + "ADD AT LEAST 1 UNIT" otherwise). START works as before (see below).
-- Bottom, left to right: **difficulty** EASY 20 / NORMAL 30 / HARD 35 / **NIGHTMARE 40** waves (selected = orange;
-  `WaveConfig.TotalWaves.Nightmare = 40`), **UNIT** slots 1–6, **SKILL** slots 1–3 + **DEFENSE** slots 1–4, and the
-  **items box** (things bought in the shop): tabs UNITS / SKILLS / DEFENSE, item cards (equipped = orange edge,
-  hover = white edge), a details strip and **LOADOUT used/limit** (units cost loadout points: infantry 2, BMP 3,
-  special forces 3, MBT 5).
-- On open the upper and bottom areas slide in.
-- Click a card to equip/unequip it; click a filled slot to empty it. Not-owned items show `SHOP`.
+**Layout "B+" since 2026-12-04 (v708)** — owner picked it from 3 mock-ups. Backup of the previous version:
+`ServerStorage.SquadScreenBeforeBPlus`. Colours `LobbyTheme.Hud`; everything sits on a 1600 × 900 stage scaled to the
+screen (UIScale), so the layout keeps its proportions.
+- **Centre — holo table with 6 pads = the squad.** Pad number = hotbar key in the match (pad 4 empty → hotbar 4
+  empty). Back row pads 1–3 are smaller, front row 4–6 bigger (perspective). Each filled pad shows the unit's real 3D
+  model turning slowly (ViewportFrame) and a chip `[key] NAME pts`.
+  - Click a pad → picker beside it with model pictures; status per unit: points, `ON PAD n` (picking it moves/swaps
+    it here), `HERE`, `[ SHOP ]` (not owned). `EMPTY THIS SLOT` clears the pad. Esc / click outside closes.
+  - Hover a filled pad → card with name, points, key, **SWAP** (opens the picker) and **REMOVE**.
+  - Loadout points bar above the table (`used / LoadoutPoints`). Too many points → message in the picker.
+- **Left:** COMMANDER card = your own 3D avatar (a copy of your character; drag to turn), BRIEFING (target,
+  waves + difficulty, units, skills, defense — live), a short how-to.
+- **Right:** SKILL tiles 1–3 and DEFENSE tiles 1–4 → click opens the same picker (list style).
+- **Bottom:** difficulty EASY 20 / NORMAL 30 / HARD 35 / NIGHTMARE 40 (selected = gold) + **START** (HudButton, gold
+  with ≥ 1 unit). Top: title + target, P2 invite (soon), BACK.
+- **Unit models:** `ServerScriptService.LobbyModelsServer` copies the friend's unit templates (ServerStorage
+  `CommandTankTemplate` = BMP, `CommandInfantryTemplate` = Infantry, `CommandT72Template` = T72, `CommandBM21Template`
+  = BM21) into `ReplicatedStorage.LobbyModels` at server start (scripts/sounds removed, anchored). The templates are not
+  changed. New unit with a lobby card → add one line to its `MAP`.
+- `state.Units` has 6 entries, `""` = empty pad; START → `LobbyUnits` e.g. `"BMP,Infantry,T72,,BM21,"` and
+  `UnitSlots.setLoadout` keeps pad = hotbar slot (an empty string matches no unit, so that slot stays empty).
 - **Units loadout → match hotbar (2026-11-29, v509):** on START the equipped units decide the hotbar: hotbar slot *i* =
   SQUAD unit slot *i* (keys 1–6 follow). Units that are not equipped are not in the hotbar. Units that have no lobby
   card yet stay available in the first free slots (none today). Without the lobby (Studio test with the

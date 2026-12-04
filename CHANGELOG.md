@@ -6,6 +6,19 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-04 — Map points restored after the map was grouped into `Workspace.Model`
+- The friend grouped ~1,100 map objects into one `Workspace.Model`. That pulled out things the code finds by name:
+  `MatchPoints.CenterBase`, all waypoints of `MatchPoints.EnemyPaths` (the 3 path folders were empty), and
+  `Workspace.GroundAndTrenches`. Result: no waves ("no paths" error), no CENTER BASE capture, broken minimap ground,
+  capture outline and infantry trench pathing.
+- Fixed by the owner (only moved, nothing changed or deleted; each moved object has attribute `RestoredFrom`):
+  `GroundAndTrenches` → Workspace; `CenterBase` → `MatchPoints`; waypoints back into their folders by position:
+  `Path1_South` 1 (-66, 556) → 6 centre, `Path2_West` 1 (-321, 248) → 5 centre, `Path3_East` 1 (180, 315) → 6 centre.
+  One extra waypoint `1` at (201, 241) (off the map, over the baseplate) was left in `Workspace.Model`.
+- Tested in Play: CENTER BASE bar back, minimap ground back; wave 1 enemies spawn on all three paths and walk inward.
+- **Impact (friend, important):** when tidying the map, never move `Workspace.MatchPoints` or anything inside it, and keep
+  `Workspace.GroundAndTrenches` directly under Workspace (see systems/map-points.md). Group other props as you like.
+
 ## 2026-12-04 (v708) — SQUAD screen rebuilt: holo table with 6 pads (layout "B+")
 - Owner picked layout B+ from 3 mock-ups. The squad is now 6 **pads on a holographic table** with the real 3D unit
   models; **pad number = hotbar key** in the match (empty pads stay empty in the hotbar).

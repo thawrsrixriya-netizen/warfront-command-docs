@@ -18,3 +18,10 @@ Other map facts the code uses:
 - Player spawn (current map): north end of the main road (`SpawnLocation` near (-33, -362)).
 - StreamingEnabled is on (radius 1024): clients may not have far parts. Core systems publish what clients need as
   ReplicatedStorage / Workspace attributes.
+
+## Keep these exactly where they are (2026-12-04)
+Grouping the map into one Model broke matches once (no waves, no capture). These must stay **direct children of
+their parent**, because the code looks them up by name there:
+- `Workspace.MatchPoints` (Folder) with `CenterBase` and `EnemyPaths/<PathName>/<1,2,3…>` inside it.
+- `Workspace.GroundAndTrenches` (minimap, capture outline, WaveServer, infantry navigation / trench walking).
+Everything else (props, trees, houses) can be grouped freely.

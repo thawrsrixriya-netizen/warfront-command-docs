@@ -6,6 +6,14 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-10 (v794) — Fog of war is now a thin shadow on the ground, 4-stud cells
+- Owner asked for a look like Gates of Hell: the unseen area is a thin dark shade (Transparency 0.55) lying on the
+  ground (follows hills and trenches; roofs and trees stay uncovered) instead of a dark sheet above the map.
+- Cells 4 studs (was 8); only map chunks whose seen cells change are redrawn; seen cells are found per cell
+  (no holes inside the cone).
+- Tested in Play: about +1–2 ms per frame (18 → 19–20 ms in Studio) with a squad walking; ~500 shade parts.
+- **Impact (friend):** none; only `FogOfWar` and `FogConfig` changed.
+
 ## 2026-12-10 (v792) — Fog of war: unseen map is dark, weapon circles dashed
 - New dark-map fog of war (like the Gates of Hell RTS view): what no friendly unit can see is dark; what a unit sees is
   clear, using the same sight cones + line of sight as VisionService. Enemies nobody sees are hidden.

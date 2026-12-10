@@ -1,4 +1,4 @@
--- FogOfWar (client, OWNER): the dark map. Every place none of our units can see is covered by a flat dark layer (cells);
+-- FogOfWar (client, OWNER): the dark map. Every place none of our units can see gets a thin dark shade on the ground;
 -- places a unit sees are clear. Sight = the same cones WarServer.VisionService uses (sent every tick through
 -- Remotes.VisionCones): each cone (yaw, angle, range) and the aware circle around a unit, cut short where a ray from
 -- the unit's eye hits something solid (buildings, trees, walls; parts with Transparency >= 0.9 do not block).
@@ -27,65 +27,69 @@ local fx = workspace:FindFirstChild("ClientFX") or Instance.new("Folder")
 fx.Name = "ClientFX"
 fx.Parent = workspace
 local S = Config.CellSize
--- The dark layer is drawn as rectangles: unseen cells are merged into as few parts as possible (runs along each row,
--- then the same run in the rows below joins the same part), so there are no seams between cells.
--- Everything is redrawn only when what is seen changes.
-local nx, nz, minX, minZ, layerY = 0, 0, 0, 0, 0
+-- The shade lies on the ground: every cell knows its ground height (raycast down onto GroundAndTrenches / Terrain only,
+-- so roofs and trees are not covered). The map is split into chunks; in a chunk, unseen cells with the same ground
+-- height are merged into rectangles (one part each). A chunk is only redrawn when what is seen in it changes.
+local nx, nz, minX, minZ = 0, 0, 0, 0
 local ready = false
 local folder
-local pool = {}
-local lastSig = nil
+local height = {} -- [cell index] = rounded ground Y, or nil (no ground there yet)
+local chunks = {} -- [k] = { I0, J0, I1, J1, Sig, Pool = {} }
+local C = Config.ChunkCells
 
-local function part(k)
-	local p = pool[k]
+local function part(ch, k)
+	local p = ch.Pool[k]
 	if not p then
 		p = Instance.new("Part")
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Locked = true, false, false, false, false, true
-		p.Material = Enum.Material.Neon -- not lit by the sun: stays dark from every camera angle
+		p.Material = Enum.Material.SmoothPlastic
+		p.Reflectance = 0
 		p.Color = Config.Color
 		p.Parent = folder
-		pool[k] = p
+		ch.Pool[k] = p
 	end
 	p.Transparency = Config.Darkness
 	return p
 end
 
-local function drawAll(vis)
-	local rowsBits = table.create(nz)
-	for j = 0, nz - 1 do
-		local bits = table.create(nx)
-		for i = 0, nx - 1 do
-			bits[i + 1] = vis[j * nx + i + 1] and "1" or "0"
+local function drawChunk(ch, vis)
+	-- signature: which cells are dark (and their height, so late-streamed ground redraws too)
+	local sig = table.create((ch.I1 - ch.I0 + 1) * (ch.J1 - ch.J0 + 1))
+	for j = ch.J0, ch.J1 do
+		for i = ch.I0, ch.I1 do
+			local idx = j * nx + i + 1
+			local h = height[idx]
+			sig[#sig + 1] = (h == nil or vis[idx]) and "_" or h
 		end
-		rowsBits[j + 1] = bits
 	end
-	local flat = table.create(nz)
-	for j = 1, nz do
-		flat[j] = table.concat(rowsBits[j])
-	end
-	local sig = table.concat(flat, "|")
-	if sig == lastSig then
+	local str = table.concat(sig, ",")
+	if str == ch.Sig then
 		return
 	end
-	lastSig = sig
-	-- rectangles: open[start..":"..len] = { i0, len, j0, rows }
+	ch.Sig = str
 	local rects, open = {}, {}
-	for j = 0, nz - 1 do
-		local bits = rowsBits[j + 1]
+	for j = ch.J0, ch.J1 do
 		local nextOpen = {}
-		local i = 0
-		while i < nx do
-			if bits[i + 1] == "0" then
+		local i = ch.I0
+		while i <= ch.I1 do
+			local idx = j * nx + i + 1
+			local h = height[idx]
+			if h ~= nil and not vis[idx] then
 				local start = i
-				while i < nx and bits[i + 1] == "0" do
-					i += 1
+				while i <= ch.I1 do
+					local id2 = j * nx + i + 1
+					if height[id2] == h and not vis[id2] then
+						i += 1
+					else
+						break
+					end
 				end
-				local key = start .. ":" .. (i - start)
+				local key = start .. ":" .. (i - start) .. ":" .. h
 				local r = open[key]
 				if r then
 					r[4] += 1
 				else
-					r = { start, i - start, j, 1 }
+					r = { start, i - start, j, 1, h }
 					table.insert(rects, r)
 				end
 				nextOpen[key] = r
@@ -96,19 +100,50 @@ local function drawAll(vis)
 		open = nextOpen
 	end
 	for k, r in ipairs(rects) do
-		local p = part(k)
+		local p = part(ch, k)
 		local w, d = r[2] * S, r[4] * S
-		p.Size = Vector3.new(w, Config.LayerThickness, d)
-		p.CFrame = CFrame.new(minX + r[1] * S + w / 2, layerY, minZ + r[3] * S + d / 2)
+		p.Size = Vector3.new(w, Config.Thickness, d)
+		p.CFrame = CFrame.new(minX + r[1] * S + w / 2, r[5] + Config.Lift, minZ + r[3] * S + d / 2)
 	end
-	for k = #rects + 1, #pool do
-		pool[k].Transparency = 1
+	for k = #rects + 1, #ch.Pool do
+		ch.Pool[k].Transparency = 1
 	end
 end
 
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+local topY, botY = 0, 0
+local function sampleHeights(onlyMissing)
+	local list = { workspace.Terrain }
+	local g = workspace:FindFirstChild("GroundAndTrenches")
+	if g then
+		table.insert(list, g)
+	end
+	groundParams.FilterDescendantsInstances = list
+	local missing = 0
+	local step = Config.HeightStep
+	for j = 0, nz - 1 do
+		for i = 0, nx - 1 do
+			local idx = j * nx + i + 1
+			if not onlyMissing or height[idx] == nil then
+				local x, z = minX + (i + 0.5) * S, minZ + (j + 0.5) * S
+				local hit = workspace:Raycast(Vector3.new(x, topY, z), Vector3.new(0, botY - topY, 0), groundParams)
+				if hit then
+					height[idx] = math.floor(hit.Position.Y / step + 0.5) * step
+				else
+					missing += 1
+				end
+			end
+		end
+		if j % 8 == 0 then
+			task.wait()
+		end
+	end
+	return missing
+end
+
 local function build()
-	-- map size from the server (MiniMapServer measures Workspace.GroundAndTrenches): with StreamingEnabled the client
-	-- may not have every ground part yet, so its own bounding box would be too small
+	-- map size from the server (MiniMapServer measures Workspace.GroundAndTrenches)
 	local t0 = os.clock()
 	while not workspace:GetAttribute("MiniMapSize") and os.clock() - t0 < 30 do
 		task.wait(0.5)
@@ -121,11 +156,24 @@ local function build()
 	local M = Config.Margin
 	minX, minZ = center.X - size.X / 2 - M, center.Z - size.Z / 2 - M
 	nx, nz = math.ceil((size.X + 2 * M) / S), math.ceil((size.Z + 2 * M) / S)
-	layerY = center.Y + size.Y / 2 + Config.LayerHeight -- one flat layer above the highest ground
+	topY, botY = center.Y + size.Y / 2 + 50, center.Y - size.Y / 2 - 20
 	folder = Instance.new("Folder")
 	folder.Name = "FogOfWar"
 	folder.Parent = fx
+	for cj = 0, math.ceil(nz / C) - 1 do
+		for ci = 0, math.ceil(nx / C) - 1 do
+			table.insert(chunks, { I0 = ci * C, J0 = cj * C, I1 = math.min(nx, (ci + 1) * C) - 1, J1 = math.min(nz, (cj + 1) * C) - 1, Sig = nil, Pool = {} })
+		end
+	end
+	sampleHeights(false)
 	ready = true
+	-- ground that was not streamed in yet: try again every 3 s, up to 1 minute
+	for _ = 1, 20 do
+		task.wait(3)
+		if sampleHeights(true) == 0 then
+			break
+		end
+	end
 end
 task.spawn(build)
 
@@ -180,19 +228,20 @@ local function dirOf(yaw)
 	return Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
 end
 
+local TAU = math.pi * 2
+local function wrapPi(x)
+	return (x + math.pi) % TAU - math.pi
+end
+-- Each cone: cast sight rays (each stops at the first solid thing), then every cell inside the cone is seen when it is
+-- nearer than the ray closest to its direction. Checking cells (not stepping along rays) leaves no holes.
 local function computeVisible()
 	local vis = {}
 	if os.clock() - excludeAt > 2 then
 		refreshExclude()
 	end
-	local step = S * 0.5
 	for _, v in ipairs(cones) do
 		local eye, aware, list = v[1], v[2], v[3]
 		if typeof(eye) == "Vector3" then
-			local idx = indexAt(eye.X, eye.Z)
-			if idx then
-				vis[idx] = true
-			end
 			local sweeps = {}
 			for _, c in ipairs(list or {}) do
 				table.insert(sweeps, c)
@@ -204,18 +253,33 @@ local function computeVisible()
 				local yaw, angle, range = c[1], math.min(c[2], 360), c[3]
 				local half = math.rad(angle / 2)
 				local n = math.clamp(math.ceil(2 * half * range / Config.RaySpacing), 4, Config.MaxRaysPerCone)
+				local dists = table.create(n + 1)
 				for k = 0, n do
-					local a = yaw - half + (2 * half) * k / n
-					local dir = dirOf(a)
-					local dist = rayDistance(eye, dir, range)
-					local t = 0
-					while t <= dist do
-						local p = eye + dir * t
-						local id = indexAt(p.X, p.Z)
-						if id then
-							vis[id] = true
+					dists[k + 1] = rayDistance(eye, dirOf(yaw - half + (2 * half) * k / n), range)
+				end
+				local i0, i1 = math.floor((eye.X - range - minX) / S), math.floor((eye.X + range - minX) / S)
+				local j0, j1 = math.floor((eye.Z - range - minZ) / S), math.floor((eye.Z + range - minZ) / S)
+				i0, j0 = math.max(i0, 0), math.max(j0, 0)
+				i1, j1 = math.min(i1, nx - 1), math.min(j1, nz - 1)
+				local full = angle >= 360
+				for j = j0, j1 do
+					local dz = minZ + (j + 0.5) * S - eye.Z
+					for i = i0, i1 do
+						local dx = minX + (i + 0.5) * S - eye.X
+						local d = math.sqrt(dx * dx + dz * dz)
+						if d <= range then
+							-- yaw of this cell (same convention as dirOf: forward = (-sin, -cos))
+							local off = wrapPi(math.atan2(-dx, -dz) - (yaw - half))
+							if off < 0 then
+								off += TAU
+							end
+							if full or off <= 2 * half then
+								local k = math.clamp(math.floor(off / (2 * half) * n + 0.5), 0, n)
+								if d <= dists[k + 1] + S * 0.75 or d <= S * 1.5 then
+									vis[j * nx + i + 1] = true
+								end
+							end
 						end
-						t += step
 					end
 				end
 			end
@@ -287,9 +351,14 @@ RunService.Heartbeat:Connect(function()
 	end
 	lastUpdate = now
 	if fogOn then
-		drawAll(computeVisible())
+		local vis = computeVisible()
+		for _, ch in ipairs(chunks) do
+			drawChunk(ch, vis)
+		end
 	else
-		lastSig = nil -- redraw everything when the fog comes back on
+		for _, ch in ipairs(chunks) do
+			ch.Sig = nil -- redraw everything when the fog comes back on
+		end
 	end
 	folder.Parent = fogOn and fx or nil
 	updateEnemies()

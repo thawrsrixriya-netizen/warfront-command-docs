@@ -50,4 +50,18 @@ Vision.register(model, {
    player attribute `InfantrySelectedSlots`; for other unit types ask the owner before changing VisionDisplay.
 7. Bullets ignore trees and bushes (tags `TankReactiveTree`, `TankPassThroughVegetation`); sight does not.
 
-Not built yet: fog of war (hiding enemies nobody sees).
+## Fog of war: the dark map (owner, 2026-12-10)
+- Places none of the player's units can see are covered by a **dark layer** (not white fog); places a unit sees are clear.
+  Sight = the same cones as above (`VisionConfig` profiles: cone + aware circle), cut short by buildings, trees and walls
+  (parts with Transparency >= 0.9 do not block, same rule as the server).
+- Server: `VisionService` sends the Player team's cones to all clients every tick on `Remotes.VisionCones`
+  (packet `{ {eye, awareRadius, { {yaw, angleDeg, range}, ... } }, ... }`; squads merged like for spotting).
+- Client: `StarterPlayerScripts.FogOfWar` draws the layer in `Workspace.ClientFX.FogOfWar` (merged Neon rectangles at one
+  height above the map; map size from the Workspace attributes `MiniMapCenter` / `MiniMapSize`). Numbers in
+  `ReplicatedStorage.FogConfig` (CellSize, Darkness, LayerHeight, UpdateEvery, RaySpacing, HideUnseenEnemies).
+- While the fog is on: enemies that are not `Spotted` are hidden on the client (LocalTransparencyModifier + their
+  billboards), **sight cones are not drawn**, and **weapon range circles/arcs are dashed**.
+  Displays read the player attribute `FogOfWar` (true/false).
+- Test button top-right: `FOG OF WAR: ON / OFF (TEST)`. Default on (`FogConfig.DefaultOn`).
+- New unit types: nothing extra to do — registering with `Vision.register` (Team "Player") is enough for it to clear
+  the fog. Draw new sight cones only when `player:GetAttribute("FogOfWar") ~= true`.

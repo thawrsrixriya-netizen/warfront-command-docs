@@ -111,9 +111,12 @@ RunService.RenderStepped:Connect(function(dt)
 			squads[slot] = sq
 		end
 	end
+	-- fog of war on (FogOfWar script): no sight triangle (the dark map shows sight), weapon circle dashed
+	local fog = player:GetAttribute("FogOfWar") == true
 	for _, sq in pairs(squads) do
 		local prof = sq.Prof
 		local c = sq.Sum / sq.N
+		if not fog then
 		-- sight triangle
 		local yaw = sq.Dir.Magnitude > 1e-3 and math.atan2(-sq.Dir.X, -sq.Dir.Z) or 0
 		local half = math.rad(prof.VisionAngle / 2)
@@ -139,14 +142,20 @@ RunService.RenderStepped:Connect(function(dt)
 			phase = dashed(prev, p, D.ConeColor, phase)
 			prev = p
 		end
+		end -- not fog
 		-- weapon circle
 		local range = prof.WeaponRange
 		local n = math.clamp(math.ceil(2 * math.pi * range / 10), D.RingSegments, 160)
-		prev = onGround(c + Vector3.new(range, 0, 0))
+		local prev = onGround(c + Vector3.new(range, 0, 0))
+		local ringPhase = 0
 		for i = 1, n do
 			local a = 2 * math.pi * i / n
 			local p = onGround(c + Vector3.new(math.cos(a) * range, 0, math.sin(a) * range))
-			seg(prev, p, D.RangeColor)
+			if fog then
+				ringPhase = dashed(prev, p, D.RangeColor, ringPhase)
+			else
+				seg(prev, p, D.RangeColor)
+			end
 			prev = p
 		end
 	end

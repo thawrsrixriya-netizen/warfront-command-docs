@@ -55,6 +55,9 @@ local function follow(from,to,color,dashed,phase)
  return phase
 end
 local function cone(c,yaw,prof,dashed)
+ -- [SHARED:FogOfWar] BEGIN (owner: with the fog of war on, sight cones are hidden and weapon arcs are dashed)
+ if player:GetAttribute("FogOfWar")==true then if dashed then return end dashed=true end
+ -- [SHARED:FogOfWar] END
  local half=math.rad(prof.VisionAngle/2)
  local R=prof.VisionRange
  if prof.VisionAngle<360 then follow(c,c+U.dirOf(yaw+half)*R,D.ConeColor,dashed); follow(c,c+U.dirOf(yaw-half)*R,D.ConeColor,dashed) end
@@ -98,7 +101,7 @@ RunService:BindToRenderStep("BMPVisionDisplay",Enum.RenderPriority.Camera.Value+
     cone(c,yaw+(rendered and rendered.Turret or m:GetAttribute("TurretYaw") or 0),prof,true)
     local prev=ground(c+Vector3.new(prof.WeaponRange,0,0))
     local ringN=math.clamp(math.ceil(2*math.pi*prof.WeaponRange/STEP),D.RingSegments,200)
-    for i=1,ringN do local a=2*math.pi*i/ringN; local p=ground(c+Vector3.new(math.cos(a)*prof.WeaponRange,0,math.sin(a)*prof.WeaponRange)); line(prev,p,D.RangeColor); prev=p end
+    for i=1,ringN do local a=2*math.pi*i/ringN; local p=ground(c+Vector3.new(math.cos(a)*prof.WeaponRange,0,math.sin(a)*prof.WeaponRange)); if player:GetAttribute("FogOfWar")==true then edge(prev,p,D.RangeColor,true) else line(prev,p,D.RangeColor) end; prev=p end -- [SHARED:FogOfWar] dashed ring with fog
    end
   end
  end

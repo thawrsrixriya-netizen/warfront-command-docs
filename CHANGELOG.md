@@ -6,6 +6,21 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-10 (v792) — Fog of war: unseen map is dark, weapon circles dashed
+- New dark-map fog of war (like the Gates of Hell RTS view): what no friendly unit can see is dark; what a unit sees is
+  clear, using the same sight cones + line of sight as VisionService. Enemies nobody sees are hidden.
+- With the fog on, sight cones are no longer drawn (the dark map shows sight); weapon range circles/arcs become dashed
+  (infantry, BMP/T-72/BM-21, HMG nest). Test button top-right `FOG OF WAR: ON / OFF (TEST)`.
+- New: `StarterPlayerScripts.FogOfWar`, `ReplicatedStorage.FogConfig`, `Remotes.VisionCones` (sent by `VisionService`).
+  Changed: `VisionService`, `VisionDisplay`, `WarClient.DefensePlacement` (HMG lines). Backups: `ServerStorage.FogBefore`.
+- `Workspace.GroundAndTrenches` was empty/missing again (Ground and Trenches were inside a `Workspace.Model`); moved them
+  back into `GroundAndTrenches` (attribute `RestoredFrom`). Size is the same as before (501 x 947).
+- Tested in Play: infantry squad clears its cone and aware circle, blocked by trees/buildings; enemy in sight shown,
+  others hidden; dashed ring visible; button turns everything back to the old view.
+- **Impact (friend):** `BMPVisionDisplay` got a small `[SHARED:FogOfWar]` block at the start of `cone()` and on the BMP
+  weapon ring — keep it. New sight drawings should be skipped when the player attribute `FogOfWar` is true. Keep
+  `Ground` and `Trenches` inside `Workspace.GroundAndTrenches` (the fog and minimap measure the map from it).
+
 ## 2026-12-04 — Map points restored after the map was grouped into `Workspace.Model`
 - The friend grouped ~1,100 map objects into one `Workspace.Model`. That pulled out things the code finds by name:
   `MatchPoints.CenterBase`, all waypoints of `MatchPoints.EnemyPaths` (the 3 path folders were empty), and

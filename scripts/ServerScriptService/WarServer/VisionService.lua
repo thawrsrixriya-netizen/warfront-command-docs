@@ -1,3 +1,4 @@
+-- ServerScriptService.WarServer.VisionService  (ModuleScript)
 -- VisionService (server, OWNER system). Shared sight for every unit.
 -- Rules: a unit sees an enemy when the enemy is inside its sight triangle (VisionRange / VisionAngle,
 -- facing the unit's yaw) or inside AwareRadius, AND nothing solid blocks the line between them.
@@ -22,40 +23,6 @@ local Config = require(RS.VisionConfig)
 local Registry = require(RS.WarShared.EnemyRegistry)
 
 local Vision = {}
--- [FogOfWar] every tick the Player team's sight cones go to all clients (StarterPlayerScripts.FogOfWar draws the
--- dark map from them). Packet: { { eye Vector3, awareRadius, { {yaw, angleDeg, range}, ... } }, ... }
-local conesRemote = nil
-local function publishCones(list)
-	if not conesRemote then
-		local remotes = RS:FindFirstChild("Remotes")
-		if not remotes then
-			return
-		end
-		conesRemote = remotes:FindFirstChild("VisionCones")
-		if not conesRemote then
-			conesRemote = Instance.new("RemoteEvent")
-			conesRemote.Name = "VisionCones"
-			conesRemote.Parent = remotes
-		end
-	end
-	local packet = {}
-	for _, info in ipairs(list or {}) do
-		local eye = info.GetEye and info.GetEye()
-		if eye then
-			local prof = Vision.profile(info.Profile)
-			local cones = {}
-			local yaws = info.GetYaws and info.GetYaws() or { info.GetYaw and info.GetYaw() or 0 }
-			for _, y in ipairs(yaws) do
-				table.insert(cones, { y, prof.VisionAngle, prof.VisionRange })
-			end
-			for _, c in ipairs(info.GetCones and info.GetCones() or {}) do
-				table.insert(cones, { c.Yaw, c.Angle, c.Range })
-			end
-			table.insert(packet, { eye, prof.AwareRadius or 0, cones })
-		end
-	end
-	conesRemote:FireAllClients(packet)
-end
 local viewers = {}   -- model -> info
 local lastSeen = {}  -- team -> { [targetModel] = time }
 local started = false
@@ -187,7 +154,6 @@ local function step()
 			end
 		end
 	end
-	pcall(publishCones, teams.Player)
 	for team, list in pairs(teams) do
 		local seen = lastSeen[team] or {}
 		lastSeen[team] = seen

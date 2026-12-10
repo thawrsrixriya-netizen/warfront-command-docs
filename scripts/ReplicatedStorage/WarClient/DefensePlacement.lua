@@ -342,12 +342,9 @@ RunService.RenderStepped:Connect(function()
 		local _, baseYaw = cf:ToOrientation()
 		local yaw = baseYaw + math.rad(m:GetAttribute("GunYaw") or 0)
 		local c = cf.Position
-		local fog = player:GetAttribute("FogOfWar") == true -- fog of war: no sight cones, gun arc dashed
-		if not fog then
-			cone(c, yaw, HMGCFG.Vision.Angle, HMGCFG.Vision.Range, true)
-			cone(c, yaw, HMGCFG.Zoom.Angle, HMGCFG.Zoom.Range, true)
-		end
-		cone(c, yaw, HMGCFG.Arc, HMGCFG.Range, fog)
+		cone(c, yaw, HMGCFG.Vision.Angle, HMGCFG.Vision.Range, true)
+		cone(c, yaw, HMGCFG.Zoom.Angle, HMGCFG.Zoom.Range, true)
+		cone(c, yaw, HMGCFG.Arc, HMGCFG.Range, false)
 		if InputMode.get() == nil and not InputMode.isTyping() and os.clock() - swivelAt >= 0.1 then
 			local dir = (UIS:IsKeyDown(Enum.KeyCode.Q) and 1 or 0) - (UIS:IsKeyDown(Enum.KeyCode.E) and 1 or 0)
 			if dir ~= 0 then

@@ -6,6 +6,15 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-10 (v795) — Fog of war taken out again
+- The owner tried the fog of war (v792 / v794) and did not like it: back to the old view (dashed sight cones, solid
+  weapon circles, all enemies visible). No test button.
+- `VisionService`, `VisionDisplay`, `BMPVisionDisplay`, `WarClient.DefensePlacement` are exactly as before v792
+  (only the fog edits were undone). `FogOfWar` + `FogConfig` parked in `ServerStorage.FogOfWarParked`;
+  `Remotes.VisionCones` removed.
+- Kept: the `Workspace.GroundAndTrenches` fix from v792 (Ground + Trenches back inside it).
+- **Impact (friend):** the `[SHARED:FogOfWar]` block in `BMPVisionDisplay` is gone — nothing to keep there any more.
+
 ## 2026-12-10 (v794) — Fog of war is now a thin shadow on the ground, 4-stud cells
 - Owner asked for a look like Gates of Hell: the unseen area is a thin dark shade (Transparency 0.55) lying on the
   ground (follows hills and trenches; roofs and trees stay uncovered) instead of a dark sheet above the map.

@@ -50,22 +50,9 @@ Vision.register(model, {
    player attribute `InfantrySelectedSlots`; for other unit types ask the owner before changing VisionDisplay.
 7. Bullets ignore trees and bushes (tags `TankReactiveTree`, `TankPassThroughVegetation`); sight does not.
 
-## Fog of war: the dark map (owner, 2026-12-10)
-- Places none of the player's units can see get a **thin dark shade lying on the ground** (like a cloud shadow, not white
-  fog; roofs and trees are not covered); places a unit sees are clear. Cells are 4 studs.
-  Sight = the same cones as above (`VisionConfig` profiles: cone + aware circle), cut short by buildings, trees and walls
-  (parts with Transparency >= 0.9 do not block, same rule as the server).
-- Server: `VisionService` sends the Player team's cones to all clients every tick on `Remotes.VisionCones`
-  (packet `{ {eye, awareRadius, { {yaw, angleDeg, range}, ... } }, ... }`; squads merged like for spotting).
-- Client: `StarterPlayerScripts.FogOfWar` draws the shade in `Workspace.ClientFX.FogOfWar`: each cell sits on its own ground
-  height (raycast onto GroundAndTrenches / Terrain); the map is split in chunks and only chunks whose seen cells change
-  are redrawn (cells with the same height merged into one part). Cells inside a cone are seen when nearer than the
-  sight ray in their direction (no holes). Map size from the Workspace attributes `MiniMapCenter` / `MiniMapSize`.
-  Numbers in
-  `ReplicatedStorage.FogConfig` (CellSize 4, ChunkCells, Darkness 0.55, Lift, UpdateEvery, RaySpacing, HideUnseenEnemies).
-- While the fog is on: enemies that are not `Spotted` are hidden on the client (LocalTransparencyModifier + their
-  billboards), **sight cones are not drawn**, and **weapon range circles/arcs are dashed**.
-  Displays read the player attribute `FogOfWar` (true/false).
-- Test button top-right: `FOG OF WAR: ON / OFF (TEST)`. Default on (`FogConfig.DefaultOn`).
-- New unit types: nothing extra to do — registering with `Vision.register` (Team "Player") is enough for it to clear
-  the fog. Draw new sight cones only when `player:GetAttribute("FogOfWar") ~= true`.
+## Fog of war: tried and parked (2026-12-10)
+- A dark-map fog of war was built and tested (v792 dark layer, v794 thin ground shadow) but the owner did not like it;
+  it was taken out in v795. The game shows sight cones (dashed) and weapon circles (solid) as before.
+- The parked code (`FogOfWar` client script + `FogConfig`) is in `ServerStorage.FogOfWarParked` (not running). To bring
+  it back it also needs `Remotes.VisionCones` sent from `VisionService` and the display changes from CHANGELOG v792.
+- Not built: hiding enemies nobody sees.

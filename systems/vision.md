@@ -60,7 +60,8 @@ Vision.register(model, {
 - Client: `StarterPlayerScripts.FogOfWar` draws the shade in `Workspace.ClientFX.FogOfWar`: each cell sits on its own ground
   height (raycast onto GroundAndTrenches / Terrain); the map is split in chunks and only chunks whose seen cells change
   are redrawn (cells with the same height merged into one part). Cells inside a cone are seen when nearer than the
-  sight ray in their direction (no holes). Map size from the Workspace attributes
+  sight ray in their direction (no holes). Map size from the Workspace attributes `MiniMapCenter` / `MiniMapSize`.
+  Numbers in
   `ReplicatedStorage.FogConfig` (CellSize 4, ChunkCells, Darkness 0.55, Lift, UpdateEvery, RaySpacing, HideUnseenEnemies).
 - While the fog is on: enemies that are not `Spotted` are hidden on the client (LocalTransparencyModifier + their
   billboards), **sight cones are not drawn**, and **weapon range circles/arcs are dashed**.

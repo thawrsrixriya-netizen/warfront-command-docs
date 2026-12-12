@@ -659,7 +659,14 @@ function SquadScreen.new(parentGui, onBack, onStart)
 		pickHint.Visible = false
 		picker.Visible = true
 		blocker.Visible = true
-		refresh()
+		refresh()		-- keep the whole picker on screen: 7+ unit cards = 4 rows (owner 2026-12-12, engineer card)
+		task.defer(function()
+			local scale = stage:FindFirstChildOfClass("UIScale")
+			local h = picker.AbsoluteSize.Y / (scale and scale.Scale or 1)
+			if picker.Position.Y.Offset + h > H - 10 then
+				picker.Position = UDim2.fromOffset(picker.Position.X.Offset, math.max(10, H - 10 - h))
+			end
+		end)
 	end
 
 	------------------------------------------------------------ refresh everything from state

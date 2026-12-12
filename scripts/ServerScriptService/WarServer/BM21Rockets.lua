@@ -14,6 +14,7 @@ local U = require(RS.WarShared.WarUtil)
 local FX = RS.Remotes.CombatFX
 local Priority = require(script.Parent.TargetPriority)
 local M = {}
+local CounterFire = require(script.Parent.CounterFire)
 
 function M.register(st)
 	st.Rockets = Config.Rockets
@@ -83,11 +84,19 @@ local function bestAim(origin, current)
 	return best
 end
 
+function M.elevation(st, centre, aim)
+	local launch = centre + Vector3.yAxis * Config.LaunchHeight
+	local offset = aim - launch
+	local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	local rise = 4 * math.clamp(distance * Config.ArcHeight, 10, 120) + offset.Y
+	return math.clamp(math.atan2(rise, distance) - st.BM21RestElevation, 0, math.rad(45))
+end
+
 function M.update(st, centre, now)
 	if not st.Rockets then return end
 	if st.RocketReloadUntil then
 		if now < st.RocketReloadUntil then
-			st.BM21AimYaw = nil
+			st.BM21AimYaw, st.BM21AlignedSince = nil, nil
 			setState(st, "Reloading")
 			return
 		end
@@ -98,7 +107,7 @@ function M.update(st, centre, now)
 	end
 	local moving = st.V > 0.05 or (st.Path ~= nil and #st.Path > 0)
 	if moving then
-		st.BM21StillSince, st.BM21AimYaw, st.BM21Aim = nil, nil, nil
+		st.BM21StillSince, st.BM21AimYaw, st.BM21Aim, st.BM21AlignedSince = nil, nil, nil, nil
 		setState(st, "Moving")
 		return
 	end
@@ -110,19 +119,33 @@ function M.update(st, centre, now)
 		setState(st, "Settling")
 		return
 	end
-	if now >= (st.BM21NextPick or 0) then
+	local attacker, responsePoint = CounterFire.target(st, now)
+	local responseDistance = responsePoint and flatDistance(centre, responsePoint)
+	if attacker and responseDistance >= Config.MinRange and responseDistance <= Config.Range then
+		st.BM21Aim = responsePoint
+		st.BM21NextPick = nil
+	elseif now >= (st.BM21NextPick or 0) then
 		st.BM21NextPick = now + Config.RetargetInterval
 		st.BM21Aim = bestAim(centre, st.BM21Aim)
 	end
 	local aim = st.BM21Aim
 	local flat = aim and U.flat(aim - centre)
 	if not flat then
-		st.BM21AimYaw = nil
+		st.BM21AimYaw, st.BM21AlignedSince = nil, nil
 		setState(st, "NoTarget")
 		return
 	end
 	st.BM21AimYaw = U.yawOf(flat)
-	if math.abs(U.wrapAngle(st.BM21AimYaw - (st.Yaw + st.TurretYaw))) > math.rad(Config.AimTolerance) then
+	local yawError = math.abs(U.wrapAngle(st.BM21AimYaw - (st.Yaw + st.TurretYaw)))
+	local pitchError = math.abs(M.elevation(st, centre, aim) - st.GunPitch)
+	if yawError > math.rad(Config.AimTolerance) or pitchError > math.rad(1) then
+		st.BM21AlignedSince = nil
+		setState(st, "Turning")
+		return
+	end
+	st.BM21AlignedSince = st.BM21AlignedSince or now
+	-- Allow the interpolated client pose to catch up before the shot.
+	if now - st.BM21AlignedSince < 0.2 then
 		setState(st, "Turning")
 		return
 	end
@@ -139,9 +162,9 @@ function M.update(st, centre, now)
 	local from = centre + Vector3.new(0, Config.LaunchHeight, 0)
 	local flight = Config.FlightMin + (Config.FlightMax - Config.FlightMin) * math.clamp(flatDistance(impact, from) / Config.Range, 0, 1)
 	FX:FireAllClients("Rocket", st.Model, from, impact, flight)
-	local owner = st.Owner
+	local owner, unit = st.Owner, st.Model
 	task.delay(flight, function()
-		Damage.radial(impact, Config.BlastRadius, { Amount = Config.Damage, Source = "BM21Rocket", Player = owner })
+		Damage.radial(impact, Config.BlastRadius, { Amount = Config.Damage, Source = "BM21Rocket", Player = owner, Unit = unit })
 	end)
 	st.Rockets -= 1
 	st.Model:SetAttribute("Rockets", st.Rockets)

@@ -14,6 +14,8 @@ local U = require(ReplicatedStorage.WarShared.WarUtil)
 local Roads = require(ServerScriptService.WarServer.TankRoadNavigation)
 local Trees = require(ServerScriptService.WarServer.TankTreeImpact)
 local Damage = require(ServerScriptService.WarServer.Damage)
+local TankImpact = require(ServerScriptService.WarServer.TankImpact)
+local Registry = require(ReplicatedStorage.WarShared.EnemyRegistry)
 local BMPVision = require(ServerScriptService.WarServer.BMPVision)
 local T72 = require(ServerScriptService.WarServer.T72Systems)
 local Vision = require(ServerScriptService.WarServer.VisionService)
@@ -21,6 +23,14 @@ local BM21Vision = require(ReplicatedStorage.VisionConfig).Profiles.BM21
 local T72Config = require(ReplicatedStorage.T72Config)
 local BM21Rockets = require(ServerScriptService.WarServer.BM21Rockets) -- owner: BM-21 rocket fire
 local TrenchSupport = require(ServerScriptService.WarServer.TankTrenchSupport)
+local CollectionService = game:GetService("CollectionService")
+local Bradley = require(ServerScriptService.WarServer.BradleyAI)
+local VehicleCondition = require(ServerScriptService.WarServer.VehicleCondition)
+local Sandbags = require(ServerScriptService.WarServer.SandbagService)
+local moveTank
+local beginHitDodge
+local finishHitDodge
+local CounterFire = require(ServerScriptService.WarServer.CounterFire)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local TankCommand = Remotes.TankCommand
@@ -29,6 +39,12 @@ local CombatFX = Remotes.CombatFX
 local TEMPLATE_NAME = "CommandTankTemplate"
 local tanksFolder = U.folder("CommandTanks")
 local tanks = {} -- [Model] = state
+Damage.ArmorStruck:Connect(function(model, attacker)
+	local st = tanks[model]
+	if st and st.IsBradley and not model:GetAttribute("Wrecked") then
+		Bradley.onArmorStruck(st, attacker)
+	end
+end)
 local geo -- template geometry (computed once)
 
 ---------------------------------------------------------------- template
@@ -84,6 +100,7 @@ local function prepareTemplate(template, visualName)
 		GunPivotRel = mount:ToObjectSpace(gun:GetPivot()),
 		GunMuzzleRel = mount:ToObjectSpace(muzzleCF),
 	}
+	if not visualName then return g end
 	-- client-side placement icon / footprint
 	local old = ReplicatedStorage:FindFirstChild(visualName)
 	if old then
@@ -114,7 +131,7 @@ end)
 local function ownedTanks(player)
 	local list = {}
 	for model, st in pairs(tanks) do
-		if st.Owner == player then
+		if st.Owner == player and model.Parent and not model:GetAttribute("Wrecked") then
 			list[st.Slot] = model
 		end
 	end
@@ -122,7 +139,7 @@ local function ownedTanks(player)
 end
 
 local function message(player, text)
-	TankCommand:FireClient(player, "Message", text)
+	if player then TankCommand:FireClient(player, "Message", text) end
 end
 
 local groundParamsCache, groundParamsAt = nil, 0
@@ -181,6 +198,7 @@ local function render(st, force)
 		m:SetAttribute("GunPitch", st.GunPitch or 0)
 		m:SetAttribute("TankT", workspace:GetServerTimeNow()) -- set last: marks a complete snapshot
 		m.WorldPivot = base -- keep the tank's own pivot with the tank (GetPivot users)
+		if st.BradleyRoot then st.BradleyRoot.CFrame = visual * CFrame.new(geo.HullCenterRel) end
 	end
 end
 
@@ -207,9 +225,21 @@ local function shoot(st)
 	local from = muzzlePosition(st)
 	local target = st.FireTarget
 	if st.AutoFiring and (not BMPVision.allowed(st) or not BMPVision.clearShot(st, from, target)) then return false end
+	local victim = st.AutoFiring and st.AutoTarget or nil
+	if not st.AutoFiring then
+		local closest = 2
+		for _, entry in Registry.inRadius(target, closest, "XZ") do
+			if entry.Distance <= closest then
+				victim, closest = entry.Model, entry.Distance
+			end
+		end
+	end
+	local miss = TankImpact.scatterInfantry(target, victim, C.ShellRadius)
+	local impactKind = TankImpact.kind(miss or target, not miss and victim or nil, st.Model)
+	target = miss or target
 	local ricochetEnd
 	local flatShot = Vector3.new(target.X - from.X, 0, target.Z - from.Z)
-	if flatShot.Magnitude > 0.01 and math.random() < shellRicochetChance then
+	if impactKind == "Soil" and flatShot.Magnitude > 0.01 and math.random() < shellRicochetChance then
 		local direction = flatShot.Unit
 		local sideways = direction:Cross(Vector3.yAxis)
 		local angle = math.rad(math.random(1, 75))
@@ -217,11 +247,12 @@ local function shoot(st)
 		local bounce = horizontal * math.cos(angle) + Vector3.yAxis * math.sin(angle)
 		ricochetEnd = target + bounce * math.random(180, 260)
 	end
-	CombatFX:FireAllClients("TankShot", from, target, st.Model, ricochetEnd)
+	CombatFX:FireAllClients("TankShot", from, target, st.Model, ricochetEnd, impactKind)
 	local travel = (target - from).Magnitude / C.ShellSpeed
 	local perRound = C.ShotDamage
 	task.delay(travel, function()
-		Damage.radial(target, C.ShellRadius, { Amount = perRound, Mode = "XZ", Source = "Tank", Player = st.Owner })
+		Damage.radial(target, C.ShellRadius, { Amount = perRound, Mode = "XZ", Source = "Tank", Player = st.Owner, ImpactOrigin = from, Unit = st.Model })
+		if impactKind ~= "Soil" then return end
 		local ok, err = pcall(function() require(game.ServerScriptService.WarServer.BMPCraters).create(target) end)
 		if not ok then warn("[BMP crater]", err) end
 	end)
@@ -246,14 +277,27 @@ local function clearOverheat(st)
 	st.Model:SetAttribute("Heat", 0)
 end
 
+local function recordShot(st)
+	st.LastShot = os.clock()
+	st.Model:SetAttribute("LastShotAt", workspace:GetServerTimeNow())
+	st.Heat = (st.Heat or 0) + 1
+	st.Model:SetAttribute("Heat", st.Heat)
+	if st.Heat >= C.OverheatShots then
+		st.OverheatUntil = os.clock() + C.OverheatTime
+		st.Model:SetAttribute("OverheatEndsAt", workspace:GetServerTimeNow() + C.OverheatTime)
+		st.Model:SetAttribute("Overheated", true)
+	end
+end
+
 local function fireSequence(st, target)
+	if st.Model:GetAttribute("FirepowerDisabled") then return end
 	st.FireSeq += 1
 	local seq = st.FireSeq
 	st.Firing = true
 	st.FireTarget = target
 	st.Model:SetAttribute("FireActive", true)
 	local function alive()
-		return st.Model.Parent ~= nil and seq == st.FireSeq
+		return st.Model.Parent ~= nil and seq == st.FireSeq and not st.Model:GetAttribute("FirepowerDisabled")
 	end
 	while alive() do
 		if st.OverheatUntil then
@@ -272,15 +316,7 @@ local function fireSequence(st, target)
 			st.Heat = 0 -- the gun cooled down while idle
 		end
 		if shoot(st) == false then task.wait(0.1); continue end
-		st.LastShot = os.clock()
-		st.Model:SetAttribute("LastShotAt", workspace:GetServerTimeNow())
-		st.Heat = (st.Heat or 0) + 1
-		st.Model:SetAttribute("Heat", st.Heat)
-		if st.Heat >= C.OverheatShots then
-			st.OverheatUntil = os.clock() + C.OverheatTime
-			st.Model:SetAttribute("OverheatEndsAt", workspace:GetServerTimeNow() + C.OverheatTime)
-			st.Model:SetAttribute("Overheated", true)
-		end
+		recordShot(st)
 	end
 end
 
@@ -337,6 +373,45 @@ local function vehicleAt(st,nextPos)
  end
 end
 
+local sandbagRay = RaycastParams.new()
+sandbagRay.FilterType = Enum.RaycastFilterType.Include
+sandbagRay.RespectCanCollide = true
+local sandbagOverlap = OverlapParams.new()
+sandbagOverlap.FilterType = Enum.RaycastFilterType.Include
+sandbagOverlap.RespectCanCollide = true
+sandbagOverlap.MaxParts = 1
+local sandbagParamsAt = -math.huge
+local hasSandbags = false
+
+local function sandbagAt(st, nextPos, heading)
+	local now = os.clock()
+	if now - sandbagParamsAt > 0.5 then
+		local parts = {}
+		for _, wall in Sandbags.walls() do
+			if wall.Broken then continue end
+			for _, part in wall.Bags do
+				if part.Parent and part.CanCollide then table.insert(parts, part) end
+			end
+		end
+		sandbagRay.FilterDescendantsInstances = parts
+		sandbagOverlap.FilterDescendantsInstances = parts
+		hasSandbags = #parts > 0
+		sandbagParamsAt = now
+	end
+	if not hasSandbags then return nil end
+
+	local geo = st.Geometry
+	local base = CFrame.lookAlong(st.Pos + Vector3.yAxis * (0.75 - geo.GroundOffset), heading)
+	base *= CFrame.new(geo.HullCenterRel.X, 0, geo.HullCenterRel.Z)
+	local size = Vector3.new(geo.Width * 0.93, 1.45, geo.Length * 0.93)
+	local travel = nextPos - st.Pos
+	if travel.Magnitude > 0.001 then
+		local hit = workspace:Blockcast(base, size, travel, sandbagRay)
+		if hit then return hit.Instance end
+	end
+	return workspace:GetPartBoundsInBox(base + travel, size, sandbagOverlap)[1]
+end
+
 local obstacleParams, obstacleParamsAt
 local function obstacleAt(st, nextPos, heading)
 	local geo = st.Geometry
@@ -345,10 +420,13 @@ local function obstacleAt(st, nextPos, heading)
   obstacleParams.RespectCanCollide=true
   obstacleParamsAt=os.clock()
  end
- local centre=st.Pos+Vector3.new(0,0.2,0)
+ -- Use the chassis height rather than the Bradley asset's high origin.
+ local chassisHeight=st.IsBradley and (1.5-geo.GroundOffset) or .2
+ local centre=st.Pos+Vector3.yAxis*chassisHeight
  local hit=workspace:Blockcast(CFrame.lookAlong(centre,heading),
   Vector3.new(geo.Width*0.85,1.3,geo.Length*0.85),nextPos-st.Pos,obstacleParams)
- return hit and hit.Instance
+ if hit then return hit.Instance end
+ if st.IsBradley then return sandbagAt(st,nextPos,heading) end
 end
 local ForestNavigation=require(ServerScriptService.WarServer.TankForestNavigation)
 local function sidesBlocked(st)
@@ -620,6 +698,12 @@ local function stepTank(st, dt)
    local stepHeading=U.dirOf(st.Yaw+arcDelta/2)
    local nextYaw=U.wrapAngle(st.Yaw+arcDelta)
    local nextPos = st.Pos + stepHeading * (stepLen * motionSign)
+   if st.IsBradley and not st.Dodge and not Bradley.canAdvance(st,nextPos) then
+    Bradley.stopDriving(st)
+    st.BradleyMoveAt=0
+    st.V=0
+    break
+   end
    heading=U.dirOf(nextYaw)
    st.Yaw=nextYaw
 			local treeBlocked,treeObstacle=Trees.check(st.Model,nextPos,heading,geo.Width,geo.Length,motionSign>0)
@@ -673,10 +757,16 @@ local function stepTank(st, dt)
 	st.PitchVel += ((target - st.Pitch) * k - st.PitchVel * c) * dt
 	st.Pitch += st.PitchVel * dt
 
+	-- F-Kill keeps the weapon mount at its current angle.
+	if st.Model:GetAttribute("FirepowerDisabled") then
+		render(st)
+		return
+	end
 	-- turret
-	if st.Firing and st.FireTarget then
+	local turretTarget = (st.Firing and st.FireTarget) or st.CounterAim
+	if turretTarget then
 		local axisWorld = (CFrame.new(st.Pos) * CFrame.Angles(0, st.Yaw, 0)) * geo.Axis
-		local d = U.flat(st.FireTarget - axisWorld)
+		local d = U.flat(turretTarget - axisWorld)
 		if d then
 			local desiredRel = U.wrapAngle(U.yawOf(d) - st.Yaw)
 			local e = U.wrapAngle(desiredRel - st.TurretYaw)
@@ -703,6 +793,12 @@ local function stepTank(st, dt)
   local step = math.rad(BM21Vision.Launcher.TurnSpeed) * dt
   local delta = U.wrapAngle(desired - st.TurretYaw)
   st.TurretYaw = U.wrapAngle(st.TurretYaw + math.clamp(delta, -step, step))
+  local elevation = 0
+  if st.BM21AimYaw and st.BM21Aim then
+   elevation = BM21Rockets.elevation(st, hullCentre(st), st.BM21Aim)
+  end
+  local elevationStep = math.rad(40) * dt
+  st.GunPitch += math.clamp(elevation - st.GunPitch, -elevationStep, elevationStep)
  end
  render(st)
 end
@@ -710,10 +806,61 @@ end
 RunService.Heartbeat:Connect(function(dt)
 	for model, st in pairs(tanks) do
 		if model.Parent then
-			if not st.IsT72 and not st.MovementOnly then BMPVision.update(st, fireSequence, stopFire, hullCentre) end
+			if model:GetAttribute("Wrecked") then
+				if not st.Wrecked then
+					st.Wrecked = true
+					if st.Dodge then finishHitDodge(st, false) end
+					stopFire(st)
+					Bradley.stopDriving(st)
+					st.V = 0
+					Vision.unregister(model)
+				end
+				continue
+			end
+			if model:GetAttribute("MobilityDisabled") and not st.MobilityDisabled then
+				st.MobilityDisabled = true
+				if st.Dodge then finishHitDodge(st, false) end
+				Bradley.stopDriving(st)
+				st.UnloadResumePath = nil
+				st.V = 0
+				model:SetAttribute("AutoMove", false)
+				model:SetAttribute("ParkingForUnload", false)
+			end
+			local now = os.clock()
+			local dodge = st.Dodge
+			if dodge and (now >= dodge.EndsAt or model:GetAttribute("Unloading")
+				or not (st.Path or st.Recovery or st.PendingPath or st.PlanningRoute or st.ForestArcs)) then
+				finishHitDodge(st, not model:GetAttribute("Unloading"))
+			end
+			if st.HitDodgePending then
+				local origin = st.HitDodgeOrigin
+				st.HitDodgePending, st.HitDodgeOrigin = nil, nil
+				beginHitDodge(st, origin, now)
+			end
+			local fireDisabled = model:GetAttribute("FirepowerDisabled")
+			if fireDisabled and not st.FirepowerDisabled then
+				st.FirepowerDisabled = true
+				stopFire(st)
+				st.AutoTarget = nil
+				model:SetAttribute("AutoTarget", nil)
+			end
+			if st.IsBradley then
+				Bradley.update(st, hullCentre(st), os.clock(), moveTank)
+			elseif not fireDisabled and not st.IsT72 and not st.MovementOnly then
+				BMPVision.update(st, fireSequence, stopFire, hullCentre)
+			end
 			stepTank(st, math.min(dt, 0.1))
-			if st.IsT72 then T72.update(st, hullCentre(st), os.clock()) end
-			if st.MovementOnly then BM21Rockets.update(st, hullCentre(st), os.clock()) end
+			if st.IsBradley and not fireDisabled and st.Firing and st.Aligned and not st.OverheatUntil then
+				local idle = os.clock() - (st.LastShot or -math.huge)
+				if idle >= C.FireInterval and Bradley.fire(st, hullCentre(st)) then
+					if idle >= C.OverheatTime then st.Heat = 0 end
+					recordShot(st)
+				end
+			end
+			if not fireDisabled then
+				if st.IsT72 then T72.update(st, hullCentre(st), os.clock()) end
+				if st.MovementOnly then BM21Rockets.update(st, hullCentre(st), os.clock()) end
+			end
 		else
 			tanks[model] = nil
 			Trees.forget(model)
@@ -752,7 +899,8 @@ do
         visual.Parent = ReplicatedStorage
     end
 end
-local function spawnTank(player, point, yaw, isT72, movementOnly)
+local bradleyGeometry
+local function spawnTank(player, point, yaw, isT72, movementOnly, isBradley)
     if movementOnly and not bm21Geometry then return end
     local geometry = movementOnly and bm21Geometry or geo
 	if isT72 then
@@ -762,49 +910,65 @@ local function spawnTank(player, point, yaw, isT72, movementOnly)
 		end
 		geometry = template and t72Geometry or nil
 	end
+	if isBradley then
+		local template = ServerStorage:FindFirstChild("EnemyBradleyTemplate")
+		if template and (not bradleyGeometry or bradleyGeometry.Template ~= template) then
+			bradleyGeometry = prepareTemplate(template)
+		end
+		geometry = template and bradleyGeometry
+	end
 	local geo = geometry
 	if not geo then
-		message(player, "Tank model is missing (ServerStorage.CommandTankTemplate)")
+		message(player, "Tank model is missing")
 		return
-	end
-	-- [SHARED:Economy] BEGIN  (owner's money system, see doc "To ChatGPT" rule 2.4; do not change or remove)
-	if not Economy.canSummon(player, movementOnly and "BM21" or isT72 and "MBT" or "BMP") then
-		return
-	end
-	-- [SHARED:Economy] END
-	local owned = ownedTanks(player)
-	-- each vehicle type has its own limit (BMP / T-72 / BM-21: C.MaxPerPlayer each); TankSlot stays unique per player
-	local kind = movementOnly and "BM21" or isT72 and "T72" or "BMP"
-	local sameKind = 0
-	for _, m in pairs(owned) do
-		if (m:GetAttribute("VehicleType") or "BMP") == kind then sameKind += 1 end
 	end
 	local slot
-	if sameKind < C.MaxPerPlayer then
-		for i = 1, C.MaxPerPlayer * 3 do
-			if not owned[i] then
-				slot = i
-				break
+	if not isBradley then
+		-- [SHARED:Economy] BEGIN  (owner's money system, see doc "To ChatGPT" rule 2.4; do not change or remove)
+		if not Economy.canSummon(player, movementOnly and "BM21" or isT72 and "MBT" or "BMP") then
+			return
+		end
+		-- [SHARED:Economy] END
+		local owned = ownedTanks(player)
+		-- each vehicle type has its own limit (BMP / T-72 / BM-21: C.MaxPerPlayer each); TankSlot stays unique per player
+		local kind = movementOnly and "BM21" or isT72 and "T72" or "BMP"
+		local sameKind = 0
+		for _, m in pairs(owned) do
+			if (m:GetAttribute("VehicleType") or "BMP") == kind then sameKind += 1 end
+		end
+		if sameKind < C.MaxPerPlayer then
+			for i = 1, C.MaxPerPlayer * 3 do
+				if not owned[i] then
+					slot = i
+					break
+				end
 			end
 		end
-	end
-	if not slot then
-		local label = kind == "T72" and "T-72" or kind == "BM21" and "BM-21" or "BMP"
-		message(player, string.format("%s limit reached (%d/%d)", label, C.MaxPerPlayer, C.MaxPerPlayer))
-		return
+		if not slot then
+			local label = kind == "T72" and "T-72" or kind == "BM21" and "BM-21" or "BMP"
+			message(player, string.format("%s limit reached (%d/%d)", label, C.MaxPerPlayer, C.MaxPerPlayer))
+			return
+		end
 	end
 	local model = geo.Template:Clone()
-	model.Name = string.format("CommandTank_%d_%d", player.UserId, slot)
+	model.Name = isBradley and "EnemyBradley" or string.format("CommandTank_%d_%d", player.UserId, slot)
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") then
 			d.Anchored = true
 		end
 	end
-	model:SetAttribute("OwnerUserId", player.UserId)
-	model:SetAttribute("CommandTank", true)
-	model:SetAttribute("TankSlot", slot)
-	if movementOnly then model:SetAttribute("VehicleType", "BM21")
-	elseif isT72 then model:SetAttribute("VehicleType", "T72") end
+	if isBradley then
+		model:SetAttribute("VehicleType", "Bradley")
+		model:SetAttribute("UnitType", "Tank")
+		model:SetAttribute("TestBot", "Bradley")
+		CollectionService:AddTag(model, "Enemy")
+	else
+		model:SetAttribute("OwnerUserId", player.UserId)
+		model:SetAttribute("CommandTank", true)
+		model:SetAttribute("TankSlot", slot)
+		if movementOnly then model:SetAttribute("VehicleType", "BM21")
+		elseif isT72 then model:SetAttribute("VehicleType", "T72") end
+	end
 	model:SetAttribute("GroundOffset", geo.GroundOffset)
 	model:SetAttribute("TreeCollisionWidth", geo.Width)
 	model:SetAttribute("TreeCollisionLength", geo.Length)
@@ -825,7 +989,9 @@ local function spawnTank(player, point, yaw, isT72, movementOnly)
 		IsT72 = isT72,
 		Cfg = isT72 and T72Config.tankConfig(C) or nil,
 		MovementOnly = movementOnly,
-		Owner = player,
+		BM21RestElevation = movementOnly and model.Hull.Launcher:GetAttribute("RestElevation") or 0,
+		IsBradley = isBradley == true,
+		Owner = not isBradley and player or nil,
 		Slot = slot,
 		Hull = model.Hull,
 		Turret = model:FindFirstChild("Turret"),
@@ -845,18 +1011,41 @@ local function spawnTank(player, point, yaw, isT72, movementOnly)
 		Aligned = false,
 	}
 	-- Reject overlapping placement on the server before reserving a slot or exposing the model.
-	if vehicleAt(st, st.Pos) then
+	if vehicleAt(st, st.Pos) or (isBradley and sandbagAt(st, st.Pos, U.dirOf(st.Yaw))) then
 		model:Destroy()
-		message(player, "Cannot place BMP on another tank. Choose a clear position.")
+		message(player, "Cannot place the vehicle on an obstacle. Choose a clear position.")
 		return
+	end
+	if isBradley then
+		local _, hullSize = st.Hull:GetBoundingBox()
+		local root = Instance.new("Part")
+		root.Name = "HumanoidRootPart"
+		root.Size = hullSize
+		root.Anchored, root.CanCollide, root.CanTouch = true, false, false
+		root.Transparency = 1
+		root.Parent = model
+		st.BradleyRoot = root
+		st.BradleyHome = st.Pos
+		local humanoid = Instance.new("Humanoid")
+		humanoid.RequiresNeck = false
+		humanoid.BreakJointsOnDeath = false
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		humanoid.MaxHealth = Bradley.Health
+		humanoid.Health = Bradley.Health
+		humanoid.Parent = model
+		humanoid.Died:Once(function()
+			VehicleCondition.wreck(model)
+		end)
 	end
 	tanks[model] = st
 	render(st, true)
 	model.Parent = tanksFolder
+	if isBradley then return model end
 	if movementOnly then
 		Vision.register(model, {
 			Team = "Player",
 			Profile = "BM21",
+			OnAttacked = function(from, attacker) CounterFire.report(st, from, attacker) end,
 			GetYaw = function() return st.Yaw end,
 			GetCones = function()
 				local launcher = BM21Vision.Launcher
@@ -876,10 +1065,19 @@ local function spawnTank(player, point, yaw, isT72, movementOnly)
 	-- [SHARED:Economy] END
 end
 
-local function moveTank(player, st, point)
+local spawnBradley = Instance.new("BindableFunction")
+spawnBradley.Name = "SpawnEnemyBradley"
+spawnBradley.OnInvoke = function(player, point, yaw)
+	return spawnTank(player, point, yaw, false, false, true)
+end
+spawnBradley.Parent = ServerScriptService.WarServer
+
+moveTank = function(player, st, point, direct)
+	if st.Model:GetAttribute("MobilityDisabled") then return end
  st.CommandStartYaw=st.Yaw
  st.NavStallAttempts=0 st.ProgressWaypoint=nil
-	local route, why = Roads.route(st.Pos, point)
+	local route
+	if not direct then route = Roads.route(st.Pos, point) end
 	local path, onRoad
 	if route == false then
 		message(player, "Road is not connected to that point")
@@ -917,6 +1115,67 @@ local function moveTank(player, st, point)
 
 end
 
+local dodgeCooldown, dodgeTimeout = 5.5, 4.5
+
+beginHitDodge = function(st, origin, now)
+	local model = st.Model
+	if st.Dodge or now < (st.NextHitDodge or 0) or model:GetAttribute("MobilityDisabled")
+		or model:GetAttribute("Wrecked") or model:GetAttribute("Unloading") then return end
+	st.NextHitDodge = now + dodgeCooldown
+
+	local forward = U.dirOf(st.Yaw)
+	local right = Vector3.new(math.cos(st.Yaw), 0, -math.sin(st.Yaw))
+	local away = typeof(origin) == "Vector3" and U.flat(st.Pos - origin)
+	local side = if away and math.abs(right:Dot(away)) > 0.15 then (right:Dot(away) >= 0 and 1 or -1) else -(st.LastDodgeSide or -1)
+	local gear = if away and forward:Dot(away) < -0.2 then -1 else 1
+	local ground = groundParams()
+	local best
+	for _, offset in {
+		forward * (gear * 11) + right * (side * 7),
+		forward * (gear * 11) - right * (side * 7),
+		forward * gear * 9,
+		-forward * gear * 9,
+	} do
+		local nextPos = st.Pos + offset
+		local floor = workspace:Raycast(nextPos + Vector3.yAxis * 6, -Vector3.yAxis * 14, ground)
+		local heading = U.flat(offset)
+		if floor and floor.Normal.Y >= 0.62
+			and math.abs(floor.Position.Y - (st.Pos.Y - st.Geometry.GroundOffset)) <= 1.8
+			and not vehicleAt(st, nextPos) and not obstacleAt(st, nextPos, forward)
+			and not sandbagAt(st, nextPos, heading) then
+			best = floor.Position
+			break
+		end
+	end
+	if not best then return end
+
+	local oldPath = st.DetourResumePath or st.PendingPath or st.Path
+	local resume = st.Owner and oldPath and oldPath[#oldPath]
+	st.Dodge = {EndsAt = now + dodgeTimeout, Resume = resume}
+	st.LastDodgeSide = side
+	moveTank(nil, st, best, true)
+	if forward:Dot(best - st.Pos) < 0 then st.RouteReverse = true end
+	model:SetAttribute("Dodging", true)
+end
+
+finishHitDodge = function(st, resume)
+	local dodge = st.Dodge
+	st.Dodge = nil
+	st.Model:SetAttribute("Dodging", nil)
+	Bradley.stopDriving(st)
+	if resume and dodge.Resume and not st.Model:GetAttribute("MobilityDisabled") then
+		moveTank(st.Owner, st, dodge.Resume)
+	end
+end
+
+VehicleCondition.Hit:Connect(function(model, origin)
+	local st = tanks[model]
+	if st and not st.Dodge then
+		st.HitDodgePending = true
+		st.HitDodgeOrigin = origin
+	end
+end)
+
 local parkingEvent=ServerScriptService.WarServer:FindFirstChild("BMPParkingRequest") or Instance.new("BindableEvent")
 parkingEvent.Name="BMPParkingRequest" parkingEvent.Parent=ServerScriptService.WarServer
 parkingEvent.Event:Connect(function(player,model,point)
@@ -947,8 +1206,8 @@ end
 -- [SHARED:Hunt] BEGIN (owner 2026-12-02): HUNT mode (WarServer.HuntService) drives BMP / T-72 through moveTank
 require(ServerScriptService.WarServer.HuntService).bindVehicles(
 	function() return tanks end,
-	function(st, point) moveTank(st.Owner, st, point) end,
-	function(st) st.Path = nil; st.PendingPath = nil; st.Recovery = nil; st.PlanVersion = (st.PlanVersion or 0) + 1 end)
+	function(st, point) if not st.Dodge then moveTank(st.Owner, st, point) end end,
+	function(st) if st.Dodge then return end st.Path = nil; st.PendingPath = nil; st.Recovery = nil; st.PlanVersion = (st.PlanVersion or 0) + 1 end)
 -- [SHARED:Hunt] END
 TankCommand.OnServerEvent:Connect(function(player, action, point, yaw, tank)
 	if not U.isFiniteVector(point) then
@@ -969,9 +1228,19 @@ TankCommand.OnServerEvent:Connect(function(player, action, point, yaw, tank)
 		return
 	end
 	local st = typeof(tank) == "Instance" and tanks[tank]
-	if not st or st.Owner ~= player then
+	if not st or st.Owner ~= player or tank:GetAttribute("Wrecked") then
 		return -- ownership enforced on the server
 	end
+	if action == "Move" and tank:GetAttribute("MobilityDisabled") then
+		message(player, "M-Kill: vehicle cannot move")
+		return
+	end
+	if (action == "Fire" or action == "Watch") and tank:GetAttribute("FirepowerDisabled") then
+		message(player, "F-Kill: weapons disabled")
+		return
+	end
+	if (action == "Move" or action == "Stop") and st.Dodge then finishHitDodge(st, false) end
+	if action == "Stop" then st.CounterUntil = nil end
 	-- [SHARED:Hunt] owner 2026-12-02: any manual order ends HUNT mode for this vehicle
 	st.Model:SetAttribute("Hunting", nil)
 	if st.MovementOnly then
@@ -1042,7 +1311,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(player)
 	for model, st in pairs(tanks) do
-		if st.Owner == player then
+		if st.Owner == player and not model:GetAttribute("Wrecked") then
 			tanks[model] = nil
 			Trees.forget(model)
 			model:Destroy()

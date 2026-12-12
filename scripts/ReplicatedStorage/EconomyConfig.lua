@@ -16,8 +16,10 @@ return {
 	Units = {
 		BMP = { Label = "BMP", Cost = 250, Cooldown = 5 },
 		Infantry = { Label = "Infantry squad", Cost = 100, Cooldown = 5 },
+		Sniper = { Label = "Sniper squad", Cost = 100, Cooldown = 5 },
 		MBT = { Label = "MBT", Cost = 500, Cooldown = 5 },
 		BM21 = { Label = "BM-21", Cost = 400, Cooldown = 5 }, -- PLACEHOLDER price (owner 2026-12-01)
+		Engineer = { Label = "Engineer team", Cost = 300, Cooldown = 5 }, -- PROPOSED price (owner 2026-12-12)
 	},
 
 	-- skills (key = SkillActions id); cooldown starts when the skill has ended

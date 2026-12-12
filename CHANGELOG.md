@@ -6,6 +6,33 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-12 (v862): New engineer unit (damage upgrade), hotbar slot 6
+- New late-game unit **ENGINEER TEAM** (lobby card, hotbar 6, $300, max 1). Placing it makes a research depot (plain
+  blocks, open front and back) plus 6 engineers (plain blocks).
+- Units inside the depot get a damage upgrade fast; units near the engineers (who walk anywhere) get it slower.
+  Levels and times differ per unit kind. All numbers are proposals in the new `ReplicatedStorage.EngineerConfig`.
+  Details: [systems/engineer.md](systems/engineer.md).
+- New: `ServerScriptService.EngineerServer`, `StarterPlayerScripts.EngineerControls`, `Remotes.EngineerCommand`,
+  `Workspace.EngineerUnits`.
+- Changed:
+  - `WarServer.Damage`: multiplies by the firing unit's `UpgradeDamageMult`; `Damage.radial` takes `opts.Unit`.
+  - BMP shell (`TankCommands`), `T72Systems` and `BM21Rockets` now pass their unit model.
+  - `EconomyConfig.Units.Engineer` and a `LobbyItemsConfig` card added.
+  - `LobbyUI.SquadScreen`: the unit picker moves up when it is taller than the screen (7 cards = 4 rows).
+- Backups are in `ServerStorage.BeforeEngineer`.
+- Tested in Play:
+  - Placed by hotbar + mouse, $300 charged.
+  - A BMP driving into the depot reached damage level 3 (×1.45; a test hit did 14.5 instead of 10).
+  - Engineers walked to an infantry squad and upgraded it at the slow rate.
+  - The squad picker shows all 7 unit cards.
+- **Impact (friend):**
+  - When you add or change a weapon of a player unit, pass the firing unit model: 7th argument of `Damage.apply`, or
+    `Unit = model` in `Damage.radial` opts. Otherwise the engineer upgrade does not count for that weapon.
+  - `InfantryRifleCombat` already does this inside the `[SHARED:Vision]` block, so no change is needed there.
+  - Keep the `UpgradeDamage*` attributes on units (do not clear them).
+  - Engineer models can come later: put them in place of the blocks in `EngineerServer.buildEngineer` /
+    `buildDepot`.
+
 ## 2026-12-10 (v795) — Fog of war taken out again
 - The owner tried the fog of war (v792 / v794) and did not like it: back to the old view (dashed sight cones, solid
   weapon circles, all enemies visible). No test button.

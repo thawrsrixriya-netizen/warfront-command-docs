@@ -4,15 +4,22 @@ local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.T72Config)
 local Vision = require(script.Parent.VisionService)
 local Damage = require(script.Parent.Damage)
+local TankImpact = require(script.Parent.TankImpact)
+local ShellSpeed = require(RS.WarConfig).Tank.ShellSpeed
 local Registry = require(RS.WarShared.EnemyRegistry)
 local U = require(RS.WarShared.WarUtil)
 local FX = RS.Remotes.CombatFX
 local M = {}
+local CounterFire = require(script.Parent.CounterFire)
 
 function M.register(st, centre)
     Vision.register(st.Model, {
         Team = "Player",
         Profile = "BMP", -- zero awareness radius; all sight comes from GetCones
+        OnAttacked = function(from, attacker)
+            CounterFire.report(st, from, attacker)
+            st.AutoEnabled = true
+        end,
         GetYaws = function() return {} end,
         GetCones = function() return Config.cones(st.Yaw, st.Yaw + st.TurretYaw, st.T72CmdRel) end,
         GetEye = function() return centre(st) + Vector3.new(0, 2, 0) end,
@@ -193,7 +200,9 @@ function M.update(st, centre, now)
         function(e) return inArc(centre, e.Position, turretYaw, cannon) and Priority.known(e.Model) and clearShot(st, origin, e.Position, e.Model) end,
         function(e) return inArc(centre, e.Position, turretYaw, cannon) and clearShot(st, origin, e.Position, e.Model) end)
     st.T72Target = target and target.Model or nil
-    local point = st.T72ManualTarget or (target and target.Position)
+    local attacker, responsePoint = CounterFire.target(st, now)
+    local manualTarget = not responsePoint and st.T72ManualTarget or nil
+    local point = responsePoint or manualTarget or (target and target.Position)
     st.Firing = point ~= nil
     st.FireTarget = point
     st.Model:SetAttribute("FireActive", st.Firing)
@@ -209,10 +218,10 @@ function M.update(st, centre, now)
             scanTurret(st, now, dt, speed)
         end
     end
-    if point and st.Aligned and now >= (st.T72NextShot.Cannon or 0)
+    if point and (not responsePoint or attacker) and st.Aligned and now >= (st.T72NextShot.Cannon or 0)
         and inArc(centre, point, turretYaw, {Range = cannon.Range, Angle = 6}) then
-        local victim = not st.T72ManualTarget and target and target.Model
-        if st.T72ManualTarget then
+        local victim = attacker or (not manualTarget and target and target.Model)
+        if manualTarget then
             for _, entry in Registry.inRadius(point, 2, "XZ") do
                 if clearShot(st, origin, entry.Position, entry.Model) then
                     victim, point = entry.Model, entry.Position
@@ -222,14 +231,21 @@ function M.update(st, centre, now)
         end
         if clearShot(st, origin, point, victim) then
             st.T72NextShot.Cannon = now + cannon.Interval
+            st.Model:SetAttribute("LastShotYaw", turretYaw)
             st.Model:SetAttribute("LastShotAt", workspace:GetServerTimeNow())
-            FX:FireAllClients("TankShot", origin, point, st.Model)
-            local kind = victim and victim:GetAttribute("UnitType")
-            if kind == "Tank" or kind == "MBT" then
-                Damage.apply(victim, cannon.ArmorDamage, "T72Cannon", st.Owner)
-            else
-                Damage.radial(point, cannon.BlastRadius, {Amount = cannon.Damage, Source = "T72Cannon", Player = st.Owner})
-            end
+            local miss = TankImpact.scatterInfantry(point, victim, cannon.BlastRadius)
+            local impactKind = TankImpact.kind(miss or point, not miss and victim or nil, st.Model)
+            point = miss or point
+            FX:FireAllClients("TankShot", origin, point, st.Model, nil, impactKind)
+            task.delay((point - origin).Magnitude / ShellSpeed, function()
+                if victim and TankImpact.isArmor(victim) then
+                    Damage.apply(victim, cannon.ArmorDamage, "T72Cannon", st.Owner, point, origin, st.Model)
+                else
+                    Damage.radial(point, cannon.BlastRadius, {
+                        Amount = cannon.Damage, Source = "T72Cannon", Player = st.Owner, ImpactOrigin = origin, Unit = st.Model,
+                    })
+                end
+            end)
         end
     end
     for index, spec in Config.MachineGuns do
@@ -259,7 +275,7 @@ function M.update(st, centre, now)
             end
             if enemy then
                 st.T72NextShot[index] = now + spec.Interval
-                Damage.apply(enemy.Model, spec.Damage, "T72MachineGun" .. index, st.Owner)
+                Damage.apply(enemy.Model, spec.Damage, "T72MachineGun" .. index, st.Owner, nil, nil, st.Model)
                 local impact = enemy.Position + Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5)
                 FX:FireAllClients("Shell", mount, impact, (impact - mount).Magnitude / Config.TracerSpeed, "MG", st.Model, mgName(spec))
             end

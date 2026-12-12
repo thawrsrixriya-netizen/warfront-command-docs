@@ -18,6 +18,8 @@ return {
 	Items = {
 		{ Id = "Infantry", Kind = "Unit", Name = "Infantry Squad", Short = "INF", Points = 2, Owned = true,
 			Desc = "6 riflemen. Shared sight, auto-fire, trenches, can ride the BMP." },
+		{ Id = "Sniper", Kind = "Unit", Name = "Sniper Squad", Short = "SNP", Points = 2, Owned = true,
+			Desc = "Three Mosin marksmen. Double infantry sight and rifle range." },
 		{ Id = "BMP", Kind = "Unit", Name = "BMP", Short = "BMP", Points = 3, Owned = true,
 			Desc = "Infantry fighting vehicle. Auto-cannon, carries one squad." },
 		{ Id = "SpecialForces", Kind = "Unit", Name = "Special Forces", Short = "SF", Points = 3, Owned = false,
@@ -26,6 +28,8 @@ return {
 			Desc = "Main battle tank. Cannon 450 studs (200 vs tanks), two machine guns, 3 crew sight cones." },
 		{ Id = "BM21", Kind = "Unit", Name = "BM-21 Grad", Short = "BM-21", Points = 3, Owned = true,
 			Desc = "Multiple rocket launcher truck." },
+		{ Id = "Engineer", Kind = "Unit", Name = "Engineer Team", Short = "ENG", Points = 3, Owned = true,
+			Desc = "Research depot + 6 engineers. Upgrades your units' damage: fast inside the depot, slower near the engineers." },
 
 		{ Id = "Bomber", Kind = "Skill", Name = "SU-34 Bomber", Short = "SU-34", Owned = true,
 			Desc = "5 bombs on a 40 x 80 area. 2 points, 60 s cooldown." },

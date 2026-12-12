@@ -236,17 +236,36 @@ end)
 
 -- upgrade labels over units being upgraded (and their level)
 local labels = {}
+local labelAt = {} -- label -> { Part, Up }
+RunService.RenderStepped:Connect(function()
+	local cam = workspace.CurrentCamera
+	for b, at in pairs(labelAt) do
+		local part = at.Part
+		if part and part.Parent then
+			local world = part.Position + Vector3.new(0, at.Up, 0)
+			local p, onScreen = cam:WorldToViewportPoint(world)
+			local far = (cam.CFrame.Position - world).Magnitude > 350
+			b.Visible = onScreen and not far
+			if b.Visible then
+				local inset = game:GetService("GuiService"):GetGuiInset()
+				b.Position = UDim2.fromOffset(p.X, p.Y - inset.Y)
+			end
+		else
+			b.Visible = false
+		end
+	end
+end)
 local NAMES = { Damage = "DMG" }
 local function labelFor(m, adornee)
 	local b = labels[m]
 	if b and b.Parent then return b end
-	b = Instance.new("BillboardGui")
+	-- drawn on the screen and moved every frame (like the friend's TankLabels): BillboardGuis do not show in this game
+	b = Instance.new("Frame")
 	b.Name = "UpgradeLabel"
 	b.Size = UDim2.fromOffset(110, 30)
-	b.StudsOffsetWorldSpace = Vector3.new(0, m:GetAttribute("CommandTank") and 7 or 4, 0)
-	b.AlwaysOnTop = true
-	b.MaxDistance = 350
-	b.Adornee = adornee
+	b.AnchorPoint = Vector2.new(0.5, 1)
+	b.BackgroundTransparency = 1
+	b.Visible = false
 	local t = Instance.new("TextLabel")
 	t.Name = "Text"
 	t.Size = UDim2.new(1, 0, 0, 16)
@@ -281,13 +300,14 @@ local function refreshLabels()
 			for _, m in ipairs(f:GetChildren()) do
 				local stat = m:GetAttribute("UpgradeStat")
 				local by = m:GetAttribute("UpgradeBy")
-				local adornee = m.PrimaryPart or m:FindFirstChild("HumanoidRootPart") or m:FindFirstChildWhichIsA("BasePart")
+				local adornee = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true) -- vehicles keep their parts in sub-models
 				local squad = name == "CommandInfantry" and ("S" .. tostring(m:GetAttribute("OwnerUserId")) .. ":" .. tostring(m:GetAttribute("InfantrySlot")))
 				if squad and seen[squad] then stat = nil end -- one label per squad
 				if stat and by and adornee then
 					seen[m] = true
 					if squad then seen[squad] = true end
 					local b = labelFor(m, adornee)
+					labelAt[b] = { Part = adornee, Up = m:GetAttribute("CommandTank") and 12 or 4 } -- vehicles: above the depot sign
 					local level = m:GetAttribute("Upgrade" .. stat .. "Level") or 0
 					local max = m:GetAttribute("Upgrade" .. stat .. "Max") or level
 					b.Text.Text = string.format("%s %d/%d%s", NAMES[stat] or stat, level, max, by == "Depot" and "  DEPOT" or "")
@@ -297,7 +317,7 @@ local function refreshLabels()
 		end
 	end
 	for m, b in pairs(labels) do
-		if not seen[m] then b:Destroy() labels[m] = nil end
+		if not seen[m] then labelAt[b] = nil b:Destroy() labels[m] = nil end
 	end
 end
 

@@ -14,17 +14,33 @@ will be added later in the same shape.
   - a **research depot**: plain blocks for now. It has a floor, two side walls and a roof, and is open at the front
     and back. Its parts cannot be hit or collided with, so vehicles drive straight through. The idea is to put it in
     front of the base so tanks pass through it and get upgraded.
-  - **6 engineers**: plain orange blocks for now. Click one or drag a box to select them, then click the ground to
-    walk there (X = stop, Esc = deselect). A yellow ring shows their upgrade radius.
+  - **6 engineers = one team** (plain orange blocks for now). Clicking any of them, or dragging a box, selects all 6.
+    Click the ground to walk there (X = stop, Esc = deselect).
 - Upgrading:
   - A unit standing **inside the depot** is upgraded fast (`DepotTime` per level).
-  - A unit **within `EngineerRadius` of the engineer team** is upgraded slowly (`EngineerTime` per level).
+  - **Sending the team to units** (since v865) works like boarding a vehicle or a bunker: select the team, press
+    **U** (or the "Upgrade a unit" button), then click one of your units. A vehicle counts as one unit; a soldier
+    counts as his whole squad.
+  - The team walks to the unit, stands in a ring around it, follows it, and upgrades it while it is within
+    `EngineerRadius`.
+  - The team can work on **2 units at once** (press U again for the second). It splits 3 + 3, and a third choice
+    replaces the oldest. A yellow ring marks each chosen unit.
+  - Speed:
+    - Team on **1 unit**: `EngineerTime × SoloFactor`. That is 50 % of the time for vehicles and snipers (T-72:
+      15 s) and 75 % for infantry (18 → 13.5 s).
+    - Team on **2 units**: plain `EngineerTime` for each (T-72 30 s, infantry 18 s).
+  - When a unit is fully upgraded or dies, the team drops it; a team left with one unit goes back to the 1-unit
+    speed. Walking the team somewhere else, or X, forgets the chosen units.
+  - Units the team was not sent to are no longer upgraded just by standing near the engineers.
   - Progress is kept when the unit leaves the zone.
   - Every player's units can be upgraded (co-op), not only the engineer owner's.
 - A small yellow label with a progress bar, e.g. `DMG 1/3  DEPOT`, floats over a unit while it is being upgraded.
 
 ## Numbers: `ReplicatedStorage.EngineerConfig`
 All of these are proposals; the owner has not fixed them yet.
+
+The owner kept these numbers for now (2026-12-12). "Engineer time" is the time per level with the team on 2 units;
+with the team on 1 unit it is × 0.5 (infantry × 0.75), set by `SoloFactor`.
 
 | Unit | Max levels | Damage per level | Depot time per level | Engineer time per level |
 |---|---|---|---|---|

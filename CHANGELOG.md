@@ -6,6 +6,25 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-12 (v865): Engineers are one team, sent to 1 or 2 chosen units
+- The 6 engineers are one team: clicking any of them selects all.
+- The team upgrades only units it is sent to: select the team, press U (or the panel button), then click a vehicle
+  or a soldier (= his squad), like boarding. The team walks over, follows the unit and upgrades it.
+- Up to 2 units at once (the team splits 3 + 3).
+- Speed: on 1 unit, `EngineerTime × SoloFactor` (0.5, infantry 0.75); on 2 units, plain `EngineerTime`. The depot is
+  unchanged.
+- Other changes:
+  - New `EngineerConfig` keys: `MaxTargets`, `FollowDistance`, `SoloFactor`.
+  - New remote action `EngineerCommand:FireServer("Upgrade", unit)`.
+  - The depot holds `Target` ObjectValues pointing at the chosen units.
+  - One upgrade label per squad (was one per soldier).
+- Tested in Play:
+  - With the team on 1 BMP: 12 s per level (24 × 0.5).
+  - With the team on BMP + infantry: 24 s and 18 s per level. When the BMP reached max, the whole team moved to the
+    infantry.
+  - Real mouse: click the team, press U, click the BMP. The BMP became the target.
+- **Impact (friend):** none.
+
 ## 2026-12-12 (v862): New engineer unit (damage upgrade), hotbar slot 6
 - New late-game unit **ENGINEER TEAM** (lobby card, hotbar 6, $300, max 1). Placing it makes a research depot (plain
   blocks, open front and back) plus 6 engineers (plain blocks).

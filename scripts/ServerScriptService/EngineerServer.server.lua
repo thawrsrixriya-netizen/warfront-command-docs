@@ -2,10 +2,14 @@
 -- Engineer unit (numbers: ReplicatedStorage.EngineerConfig). Remotes.EngineerCommand:
 --   FireServer("Place", position, yaw)        -- research depot + 6 engineers; money from EconomyConfig.Units.Engineer
 --   FireServer("Move", { engineer models }, position)
---   FireServer("Stop", { engineer models })
+--   FireServer("Stop", { engineer models })                 -- also forgets the chosen units
+--   FireServer("Upgrade", unitModel)  -- the 6 engineers are ONE team: they walk to this unit (a vehicle, or any
+--                                        soldier of a squad = the whole squad) and upgrade it. Up to MaxTargets (2)
+--                                        units at once (the team splits 3 + 3); a 3rd choice replaces the oldest.
 -- Everything goes to Workspace.EngineerUnits. Depot parts cannot be hit or collided with (vehicles drive through).
--- Upgrades: every Tick, each friendly unit inside a depot (fast) or near an engineer team (slow) gains progress
--- on its next upgrade. Attributes on the unit model: Upgrade<Stat>Level, Upgrade<Stat>Progress (0-1),
+-- Upgrades: every Tick, each friendly unit inside a depot gains progress fast (DepotTime); a unit chosen by an
+-- engineer team gains it while the engineers are near it: EngineerTime x SoloFactor on one unit, EngineerTime on two.
+-- The depot has ObjectValues "Target" pointing at the chosen units (for the client rings). Attributes on the unit model: Upgrade<Stat>Level, Upgrade<Stat>Progress (0-1),
 -- Upgrade<Stat>Mult (Damage: read by WarServer.Damage), UpgradeBy = "Depot" | "Engineers" while it is being upgraded.
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -25,7 +29,8 @@ folder.Name = "EngineerUnits"
 folder.Parent = workspace
 
 local TICK = 0.25
-local teams = {} -- [player] = { Depot = Model, Engineers = { { Model, Body, Pos, Target, Yaw } } }
+local teams = {} -- [player] = { Depot, Engineers = { { Model, Pos, Target, Yaw } }, Targets = { upgrade targets } }
+local targetOf -- defined below
 local last = {}
 
 local function finite(v)
@@ -204,6 +209,54 @@ local function ownEngineers(player, list)
 	return out
 end
 
+-- what kind of unit this is, for EngineerConfig.Upgrades
+local function tankKind(m)
+	return m:GetAttribute("VehicleType") or "BMP"
+end
+local function soldierKind(m)
+	local slot = m:GetAttribute("InfantrySlot")
+	return (type(slot) == "number" and slot > InfantryConfig.MaxPerPlayer) and "Sniper" or "Infantry"
+end
+local function liveTank(m)
+	local tanks = workspace:FindFirstChild("CommandTanks")
+	return tanks and m.Parent == tanks and m:IsA("Model") and m:GetAttribute("CommandTank") and m:GetAttribute("OwnerUserId")
+		and not m:GetAttribute("Wrecked") and (m:GetAttribute("TankHealth") or 1) > 0
+end
+local function liveSoldier(m)
+	local inf = workspace:FindFirstChild("CommandInfantry")
+	local h = m:FindFirstChildOfClass("Humanoid")
+	return inf and m.Parent == inf and h and h.Health > 0 and m:FindFirstChild("HumanoidRootPart") and m:GetAttribute("OwnerUserId")
+end
+
+-- a clicked part / model -> upgrade target { Key, Tank = model } or { Key, Owner, Slot } (a whole squad)
+targetOf = function(inst)
+	local v = inst
+	while v and v ~= workspace do
+		if v:IsA("Model") and liveTank(v) then return { Key = v, Tank = v } end
+		if v:IsA("Model") and liveSoldier(v) then
+			local owner, slot = v:GetAttribute("OwnerUserId"), v:GetAttribute("InfantrySlot")
+			return { Key = tostring(owner) .. ":" .. tostring(slot), Owner = owner, Slot = slot }
+		end
+		v = v.Parent
+	end
+end
+
+-- living members of a target: { { Model, Kind, Pos } }
+local function members(t)
+	local list = {}
+	if t.Tank then
+		if liveTank(t.Tank) then table.insert(list, { Model = t.Tank, Kind = tankKind(t.Tank), Pos = t.Tank:GetPivot().Position }) end
+	else
+		local inf = workspace:FindFirstChild("CommandInfantry")
+		for _, m in ipairs(inf and inf:GetChildren() or {}) do
+			if m:GetAttribute("OwnerUserId") == t.Owner and m:GetAttribute("InfantrySlot") == t.Slot and liveSoldier(m) then
+				table.insert(list, { Model = m, Kind = soldierKind(m), Pos = m.HumanoidRootPart.Position })
+			end
+		end
+	end
+	return list
+end
+
 remote.OnServerEvent:Connect(function(player, action, a, b)
 	if os.clock() - (last[player] or 0) < 0.15 then return end
 	last[player] = os.clock()
@@ -223,8 +276,20 @@ remote.OnServerEvent:Connect(function(player, action, a, b)
 		for i, e in ipairs(list) do
 			e.Target = b + rot:VectorToWorldSpace(offsets[i])
 		end
+		teams[player].Targets = {} -- walking somewhere else = stop upgrading
 	elseif action == "Stop" then
 		for _, e in ipairs(ownEngineers(player, a)) do e.Target = nil end
+		if teams[player] then teams[player].Targets = {} end
+	elseif action == "Upgrade" then
+		local team = teams[player]
+		local target = typeof(a) == "Instance" and targetOf(a)
+		if not team or not target then return end
+		team.Targets = team.Targets or {}
+		for _, t in ipairs(team.Targets) do
+			if t.Key == target.Key then return end
+		end
+		table.insert(team.Targets, target)
+		while #team.Targets > Config.MaxTargets do table.remove(team.Targets, 1) end
 	end
 end)
 
@@ -250,15 +315,6 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
-
--- what kind of unit this is, for EngineerConfig.Upgrades
-local function tankKind(m)
-	return m:GetAttribute("VehicleType") or "BMP"
-end
-local function soldierKind(m)
-	local slot = m:GetAttribute("InfantrySlot")
-	return (type(slot) == "number" and slot > InfantryConfig.MaxPerPlayer) and "Sniper" or "Infantry"
-end
 
 local function friendlyUnits()
 	local list = {}
@@ -308,42 +364,127 @@ local function applyLevel(m, stat, spec, level)
 	m:SetAttribute("Upgrade" .. stat .. "Mult", 1 + level * spec.PerLevel)
 end
 
+local function addProgress(m, stat, spec, by, time)
+	local key = "Upgrade" .. stat .. "Progress"
+	local progress = (m:GetAttribute(key) or 0) + TICK / time
+	if progress >= 1 then
+		applyLevel(m, stat, spec, (m:GetAttribute("Upgrade" .. stat .. "Level") or 0) + 1)
+		progress = 0
+	end
+	m:SetAttribute(key, progress)
+	m:SetAttribute("UpgradeStat", stat)
+	m:SetAttribute("UpgradeBy", by)
+end
+
+-- engineers stand in a ring around their unit; team splits 3 + 3 when it has two units
+local function groupsOf(team)
+	local n = #team.Targets
+	local groups = {}
+	for i = 1, n do groups[i] = {} end
+	local k = 0
+	for _, e in ipairs(team.Engineers) do
+		if e.Model.Parent then
+			k += 1
+			table.insert(groups[(k - 1) % n + 1], e)
+		end
+	end
+	return groups
+end
+
+local function syncTargetValues(team)
+	local depot = team.Depot
+	if not depot or not depot.Parent then return end
+	local want, have = {}, {}
+	for _, t in ipairs(team.Targets) do
+		local list = members(t)
+		if list[1] then want[list[1].Model] = true end
+	end
+	for _, v in ipairs(depot:GetChildren()) do
+		if v:IsA("ObjectValue") and v.Name == "Target" then
+			if want[v.Value] and not have[v.Value] then have[v.Value] = true else v:Destroy() end
+		end
+	end
+	for m in pairs(want) do
+		if not have[m] then
+			local v = Instance.new("ObjectValue")
+			v.Name = "Target"
+			v.Value = m
+			v.Parent = depot
+		end
+	end
+end
+
 task.spawn(function()
 	while true do
 		task.wait(TICK)
-		local depots, centres = {}, {}
-		for player, team in pairs(teams) do
+		local handled = {}
+		-- depot: fast, for every friendly unit inside
+		local depots = {}
+		for _, team in pairs(teams) do
 			if team.Depot and team.Depot.Parent then table.insert(depots, team.Depot) end
-			local c = teamCentre(team)
-			if c then table.insert(centres, c) end
 		end
-		if #depots == 0 and #centres == 0 then continue end
+		if #depots > 0 then
+			for _, u in ipairs(friendlyUnits()) do
+				for _, d in ipairs(depots) do
+					if insideDepot(d, u.Pos) then
+						local stat, spec = nextUpgrade(u.Model, u.Kind)
+						if stat then addProgress(u.Model, stat, spec, "Depot", spec.DepotTime) end
+						handled[u.Model] = true
+						break
+					end
+				end
+			end
+		end
+		-- engineer teams: only the units they were sent to
+		for _, team in pairs(teams) do
+			team.Targets = team.Targets or {}
+			for i = #team.Targets, 1, -1 do -- drop dead / fully upgraded targets
+				local list, left = members(team.Targets[i]), false
+				for _, u in ipairs(list) do
+					if nextUpgrade(u.Model, u.Kind) then left = true break end
+				end
+				if not left then table.remove(team.Targets, i) end
+			end
+			local n = #team.Targets
+			if n > 0 then
+				local groups = groupsOf(team)
+				for i, t in ipairs(team.Targets) do
+					local list = members(t)
+					local centre = Vector3.zero
+					for _, u in ipairs(list) do centre += u.Pos end
+					centre /= #list
+					local group = groups[i]
+					-- walk into a ring around the unit (only when it has moved away from them)
+					local gc, gn = Vector3.zero, 0
+					for j, e in ipairs(group) do
+						local ang = (j - 1) / math.max(#group, 1) * math.pi * 2
+						local slot = centre + Vector3.new(math.cos(ang), 0, math.sin(ang)) * Config.FollowDistance
+						if Vector3.new(slot.X - e.Pos.X, 0, slot.Z - e.Pos.Z).Magnitude > 2.5 then e.Target = slot end
+						gc += e.Pos
+						gn += 1
+					end
+					if gn > 0 then
+						gc /= gn
+						if Vector3.new(gc.X - centre.X, 0, gc.Z - centre.Z).Magnitude <= Config.EngineerRadius then
+							for _, u in ipairs(list) do
+								if not handled[u.Model] then
+									local stat, spec = nextUpgrade(u.Model, u.Kind)
+									if stat then
+										local factor = n == 1 and (Config.SoloFactor[u.Kind] or Config.SoloFactor.Default) or 1
+										addProgress(u.Model, stat, spec, "Engineers", spec.EngineerTime * factor)
+										handled[u.Model] = true
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			syncTargetValues(team)
+		end
+		-- labels off for units no longer being upgraded
 		for _, u in ipairs(friendlyUnits()) do
-			local m = u.Model
-			local by = nil
-			for _, d in ipairs(depots) do
-				if insideDepot(d, u.Pos) then by = "Depot" break end
-			end
-			if not by then
-				for _, c in ipairs(centres) do
-					if Vector3.new(u.Pos.X - c.X, 0, u.Pos.Z - c.Z).Magnitude <= Config.EngineerRadius then by = "Engineers" break end
-				end
-			end
-			local stat, spec = nextUpgrade(m, u.Kind)
-			if by and stat then
-				local time = by == "Depot" and spec.DepotTime or spec.EngineerTime
-				local key = "Upgrade" .. stat .. "Progress"
-				local progress = (m:GetAttribute(key) or 0) + TICK / time
-				if progress >= 1 then
-					applyLevel(m, stat, spec, (m:GetAttribute("Upgrade" .. stat .. "Level") or 0) + 1)
-					progress = 0
-				end
-				m:SetAttribute(key, progress)
-				m:SetAttribute("UpgradeStat", stat)
-				m:SetAttribute("UpgradeBy", by)
-			elseif m:GetAttribute("UpgradeBy") then
-				m:SetAttribute("UpgradeBy", nil)
-			end
+			if not handled[u.Model] and u.Model:GetAttribute("UpgradeBy") then u.Model:SetAttribute("UpgradeBy", nil) end
 		end
 	end
 end)

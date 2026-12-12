@@ -1,6 +1,8 @@
 -- StarterPlayerScripts.EngineerControls  (LocalScript, OWNER 2026-12-12)
 -- Engineer unit, hotbar slot 6: place the research depot (square preview = the friend's UnitPlacementVisual,
--- Q / E rotate), then select the engineers (click / drag box) and click the ground to walk there.
+-- Q / E rotate), then select the engineer team (click one = all 6) and click the ground to walk there,
+-- or U / "Upgrade" then click one of your units (vehicle or soldier = whole squad): the team walks to it and
+-- upgrades it. Up to 2 units at once (the team splits; slower per unit). Yellow rings mark the chosen units.
 -- Shows a small upgrade label over units that are being upgraded. Server: ServerScriptService.EngineerServer.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -22,7 +24,8 @@ local PLACE, CONTROL = "EngineerPlace", "EngineerControl"
 local folder = workspace:WaitForChild("EngineerUnits")
 local preview, yaw = nil, 0
 local selected = {}
-local ring = nil
+local action = nil -- nil | "Upgrade"
+local rings = {} -- [unit model] = ring part
 
 local function mine(m)
 	return m:GetAttribute("OwnerUserId") == player.UserId
@@ -58,37 +61,67 @@ info.Text = "Click the ground: move"
 info.Parent = menu
 Panel.adopt(menu, { Title = "ENGINEERS" })
 
-local function clearRing()
-	if ring then ring:Destroy() ring = nil end
+local function setAction(a)
+	action = a
+	info.Text = a == "Upgrade" and "Click one of your units (Esc = cancel)" or "Click the ground: move"
 end
 local function deselect()
 	selected = {}
 	menu.Visible = false
-	clearRing()
+	setAction(nil)
 end
 
-local function selectUnits(list)
+-- the 6 engineers are one team: selecting any of them selects all
+local function selectUnits()
 	InputMode.enter(CONTROL, deselect)
-	selected = {}
-	for _, m in ipairs(list) do table.insert(selected, m) end
+	selected = myEngineers()
 	menu.Visible = #selected > 0
-	clearRing()
-	ring = Instance.new("Part")
-	ring.Name = "EngineerRadius"
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Size = Vector3.new(0.08, Config.EngineerRadius * 2, Config.EngineerRadius * 2)
-	ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = true, false, false, false, false
-	ring.Material = Enum.Material.Neon
-	ring.Color = Color3.fromRGB(255, 200, 60)
-	ring.Transparency = 0.8
-	ring.Parent = workspace.CurrentCamera
+	setAction(nil)
 end
 
 local function stop()
 	InputMode.blockClicks(0.25)
 	Remote:FireServer("Stop", selected)
 end
+Panel.addButton(menu, "U  Upgrade a unit (max 2)", function()
+	InputMode.blockClicks(0.25)
+	setAction("Upgrade")
+end, 40)
 Panel.addButton(menu, "X  Stop", stop, 50)
+
+-- clicked unit: a vehicle (CommandTanks) or a soldier (CommandInfantry); soldiers are small, so also the nearest
+-- soldier / vehicle to the clicked point counts
+local pickParams = RaycastParams.new()
+pickParams.FilterType = Enum.RaycastFilterType.Exclude
+local function unitAt(hit)
+	-- own ray: Aim.groundHit skips vehicles on purpose (move clicks go to the ground under them)
+	local list = { folder, workspace.CurrentCamera }
+	if player.Character then table.insert(list, player.Character) end
+	local fx = workspace:FindFirstChild("ClientFX")
+	if fx then table.insert(list, fx) end
+	pickParams.FilterDescendantsInstances = list
+	local ray = Aim.mouseRay()
+	local result = workspace:Raycast(ray.Origin, ray.Direction * 5000, pickParams)
+	if result then hit = result.Position end
+	local v = result and result.Instance
+	while v and v ~= workspace do
+		if v.Parent and (v.Parent.Name == "CommandTanks" or v.Parent.Name == "CommandInfantry") and v:IsA("Model") then return v end
+		v = v.Parent
+	end
+	if not hit then return nil end
+	local best, bd = nil, math.huge
+	for _, spec in ipairs({ { "CommandTanks", 7 }, { "CommandInfantry", 3 } }) do
+		local f = workspace:FindFirstChild(spec[1])
+		for _, m in ipairs(f and f:GetChildren() or {}) do
+			if m:IsA("Model") then
+				local p = m:GetPivot().Position
+				local d = Vector3.new(p.X - hit.X, 0, p.Z - hit.Z).Magnitude
+				if d < spec[2] and d < bd then best, bd = m, d end
+			end
+		end
+	end
+	return best
+end
 
 local function engineerFromHit(result)
 	local v = result and result.Instance
@@ -102,8 +135,9 @@ end
 
 Selection.register("Engineer", {
 	Mode = CONTROL,
-	Action = function() return nil end,
+	Action = function() return action end,
 	Select = selectUnits,
+	Key = function() return "EngineerTeam" end,
 	Close = function() InputMode.exit(CONTROL) end,
 	Units = myEngineers,
 	Position = function(m) return m:GetPivot().Position end,
@@ -184,7 +218,19 @@ UIS.InputBegan:Connect(function(input, processed)
 		end
 	elseif mode == CONTROL then
 		if input.KeyCode == Enum.KeyCode.X then stop() return end
-		if input.KeyCode == Enum.KeyCode.Escape then InputMode.blockClicks(0.25) InputMode.exit(CONTROL) return end
+		if input.KeyCode == Enum.KeyCode.U then InputMode.blockClicks(0.25) setAction("Upgrade") return end
+		if input.KeyCode == Enum.KeyCode.Escape then
+			InputMode.blockClicks(0.25)
+			if action then setAction(nil) else InputMode.exit(CONTROL) end
+			return
+		end
+		if action == "Upgrade" and input.UserInputType == Enum.UserInputType.MouseButton1 and not processed and not InputMode.clicksBlocked() then
+			InputMode.blockClicks(0.3)
+			local hit, result = Aim.groundHit()
+			local unit = unitAt(hit, result)
+			if unit then Remote:FireServer("Upgrade", unit) end
+			setAction(nil)
+		end
 	end
 end)
 
@@ -236,8 +282,11 @@ local function refreshLabels()
 				local stat = m:GetAttribute("UpgradeStat")
 				local by = m:GetAttribute("UpgradeBy")
 				local adornee = m.PrimaryPart or m:FindFirstChild("HumanoidRootPart") or m:FindFirstChildWhichIsA("BasePart")
+				local squad = name == "CommandInfantry" and ("S" .. tostring(m:GetAttribute("OwnerUserId")) .. ":" .. tostring(m:GetAttribute("InfantrySlot")))
+				if squad and seen[squad] then stat = nil end -- one label per squad
 				if stat and by and adornee then
 					seen[m] = true
+					if squad then seen[squad] = true end
 					local b = labelFor(m, adornee)
 					local level = m:GetAttribute("Upgrade" .. stat .. "Level") or 0
 					local max = m:GetAttribute("Upgrade" .. stat .. "Max") or level
@@ -270,15 +319,34 @@ RunService.RenderStepped:Connect(function(dt)
 			if foot then foot.Color = ok and Color3.fromRGB(120, 255, 120) or Color3.fromRGB(255, 80, 70) end
 		end
 	end
-	if ring then
-		local sum, n = Vector3.zero, 0
-		for i = #selected, 1, -1 do
-			if selected[i].Parent then sum += selected[i]:GetPivot().Position n += 1 else table.remove(selected, i) end
+	local depot = myDepot()
+	local want = {}
+	if depot then
+		for _, v in ipairs(depot:GetChildren()) do
+			if v:IsA("ObjectValue") and v.Name == "Target" and v.Value and v.Value.Parent then want[v.Value] = true end
 		end
-		if n > 0 then
-			local c = sum / n
-			ring.CFrame = CFrame.new(c.X, c.Y - Config.EngineerSize.Y / 2 + 0.05, c.Z) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	for m, r in pairs(rings) do
+		if not want[m] then r:Destroy() rings[m] = nil end
+	end
+	for m in pairs(want) do
+		local r = rings[m]
+		if not r then
+			local size = m:GetAttribute("CommandTank") and 14 or 6
+			r = Instance.new("Part")
+			r.Name = "EngineerTargetRing"
+			r.Shape = Enum.PartType.Cylinder
+			r.Size = Vector3.new(0.08, size, size)
+			r.Anchored, r.CanCollide, r.CanQuery, r.CanTouch, r.CastShadow = true, false, false, false, false
+			r.Material = Enum.Material.Neon
+			r.Color = Color3.fromRGB(255, 200, 60)
+			r.Transparency = 0.6
+			r.Parent = workspace.CurrentCamera
+			rings[m] = r
 		end
+		local p = m:GetPivot().Position
+		local y = p.Y - (m:GetAttribute("CommandTank") and 1.2 or 1.2)
+		r.CFrame = CFrame.new(p.X, y, p.Z) * CFrame.Angles(0, 0, math.rad(90))
 	end
 	acc += dt
 	if acc >= 0.25 then

@@ -33,7 +33,14 @@ will be added later in the same shape.
     speed. Walking the team somewhere else, or X, forgets the chosen units.
   - Units the team was not sent to are no longer upgraded just by standing near the engineers.
   - Progress is kept when the unit leaves the zone.
+  - **A squad is one unit** (since v867): the whole squad shares one level and one progress bar, and every soldier
+    gets the same damage bonus, both in the depot and from the team.
   - Every player's units can be upgraded (co-op), not only the engineer owner's.
+- Upgrade label:
+  - Shows "DMG level/max" with a progress bar, plus "DEPOT" while inside the depot.
+  - There is one label per vehicle and one per squad.
+  - Since v867 the label is drawn on the screen layer and moved every frame, like the friend's TankLabels.
+    BillboardGuis do not show in this game, so vehicles had no label before.
 - A small yellow label with a progress bar, e.g. `DMG 1/3  DEPOT`, floats over a unit while it is being upgraded.
 
 ## Numbers: `ReplicatedStorage.EngineerConfig`

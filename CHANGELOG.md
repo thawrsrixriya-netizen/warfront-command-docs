@@ -6,6 +6,20 @@ The friend's big changes arrive as `change-report` Issues; Claude links them her
 
 ---
 
+## 2026-12-12 (v867): Upgrade labels for vehicles; squads upgrade as one unit
+- Vehicles (BMP, T-72, BM-21) showed no upgrade label, in the depot or outside it.
+  - Cause: BillboardGuis do not show in this game.
+  - Fix: the labels are now Frames in the `EngineerControls` ScreenGui, moved over the unit every frame. This is
+    the same idea as the friend's TankLabels.
+  - Vehicle labels sit higher, above the depot sign.
+- Infantry and sniper squads are upgraded as one unit: one shared level and progress for the whole squad, in the
+  depot and from the engineer team. Before, each soldier had his own progress.
+- A fully upgraded unit no longer keeps the "DEPOT" mark while it stays inside the depot.
+- Tested in Play:
+  - A BMP in the depot and a BMP with the team in the field both show their label.
+  - All 6 soldiers of a squad had the same level, progress and multiplier (L1, 0.80, x1.10).
+- **Impact (friend):** none.
+
 ## 2026-12-12 (v865): Engineers are one team, sent to 1 or 2 chosen units
 - The 6 engineers are one team: clicking any of them selects all.
 - The team upgrades only units it is sent to: select the team, press U (or the panel button), then click a vehicle
